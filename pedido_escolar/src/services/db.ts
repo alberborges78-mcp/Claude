@@ -1831,8 +1831,8 @@ class DatabaseService {
     const orders = this.getOrders({ campaign_id: campaignId });
     for (const order of orders) {
       if (order.order_status === 'CANCELADO') continue;
-      // PIX orders only enter production when paid; LOJA orders follow existing rules
-      if (order.payment_method === 'PIX' && order.payment_status !== 'PAGO') continue;
+      // Regra do projeto: nenhum pedido entra em produção antes do pagamento confirmado.
+      if (order.payment_status !== 'PAGO') continue;
 
       const itemsInClass = (order.items || []).filter((item) => item.class_id === classId);
       for (const item of itemsInClass) {
@@ -1898,8 +1898,8 @@ class DatabaseService {
     for (const order of orders) {
       // Same production rule: skip cancelled orders
       if (order.order_status === 'CANCELADO') continue;
-      // PIX orders only enter production when paid; LOJA orders follow existing rules
-      if (order.payment_method === 'PIX' && order.payment_status !== 'PAGO') continue;
+      // Regra do projeto: nenhum pedido entra em produção antes do pagamento confirmado.
+      if (order.payment_status !== 'PAGO') continue;
 
       const itemsInClass = (order.items || []).filter((item) => item.class_id === classId);
       for (const item of itemsInClass) {

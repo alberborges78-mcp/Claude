@@ -1,0 +1,3 @@
+-- Migration exists in remote history. Local placeholder retained to keep CLI history aligned.
+-- Remote change: speed_up_pix_status_check.
+-- The live database is authoritative for this already-applied migration.

@@ -9,6 +9,75 @@ interface ClassImageUploaderProps {
   onSuccess: (newUrl: string) => void;
 }
 
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const MAX_OUTPUT_BYTES = 150 * 1024;
+const OUTPUT_WIDTH = 600;
+const OUTPUT_HEIGHT = 400;
+const INITIAL_WEBP_QUALITY = 0.8;
+const MIN_WEBP_QUALITY = 0.5;
+
+const loadImage = (file: File): Promise<HTMLImageElement> =>
+  new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+
+    image.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(image);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Não foi possível processar esta imagem.'));
+    };
+    image.src = objectUrl;
+  });
+
+const canvasToBlob = (canvas: HTMLCanvasElement, quality: number): Promise<Blob> =>
+  new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => blob ? resolve(blob) : reject(new Error('Falha ao otimizar a imagem.')),
+      'image/webp',
+      quality,
+    );
+  });
+
+const optimizeClassImage = async (file: File): Promise<File> => {
+  const image = await loadImage(file);
+  const canvas = document.createElement('canvas');
+  canvas.width = OUTPUT_WIDTH;
+  canvas.height = OUTPUT_HEIGHT;
+
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Seu navegador não conseguiu preparar a imagem.');
+
+  context.clearRect(0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
+
+  const scale = Math.min(OUTPUT_WIDTH / image.naturalWidth, OUTPUT_HEIGHT / image.naturalHeight);
+  const drawWidth = Math.max(1, Math.round(image.naturalWidth * scale));
+  const drawHeight = Math.max(1, Math.round(image.naturalHeight * scale));
+  const drawX = Math.round((OUTPUT_WIDTH - drawWidth) / 2);
+  const drawY = Math.round((OUTPUT_HEIGHT - drawHeight) / 2);
+
+  context.drawImage(image, drawX, drawY, drawWidth, drawHeight);
+
+  let quality = INITIAL_WEBP_QUALITY;
+  let blob = await canvasToBlob(canvas, quality);
+
+  while (blob.size > MAX_OUTPUT_BYTES && quality > MIN_WEBP_QUALITY) {
+    quality = Math.max(MIN_WEBP_QUALITY, quality - 0.05);
+    blob = await canvasToBlob(canvas, quality);
+  }
+
+  if (blob.size > MAX_OUTPUT_BYTES) {
+    throw new Error('Não foi possível reduzir a imagem para no máximo 150 KB. Tente uma imagem mais simples.');
+  }
+
+  return new File([blob], 'modelo.webp', {
+    type: 'image/webp',
+    lastModified: Date.now(),
+  });
+};
+
 export const ClassImageUploader: React.FC<ClassImageUploaderProps> = ({
   classId,
   currentImageUrl,
@@ -54,24 +123,26 @@ export const ClassImageUploader: React.FC<ClassImageUploaderProps> = ({
       return;
     }
     
-    // Validate Size (5 MB = 5 * 1024 * 1024 bytes)
-    if (file.size > 5242880) {
-      setErrorMsg('A imagem é muito grande. Máximo de 5 MB.');
+    // Arquivos grandes podem ser selecionados, mas são otimizados antes do upload.
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setErrorMsg('A imagem original é muito grande. Máximo de 5 MB para processamento.');
       return;
     }
     
     setIsUploading(true);
     
     try {
-      // 1. Upload to Storage
-      const ext = file.name.split('.').pop() || 'jpg';
-      const filePath = `classes/${classId}/modelo.${ext}`;
+      const optimizedFile = await optimizeClassImage(file);
+
+      // O Storage recebe somente a versão otimizada usada nos cards públicos.
+      const filePath = `classes/${classId}/modelo.webp`;
       
-      const { data: uploadData, error: uploadError } = await supabase.storage
+      const { error: uploadError } = await supabase.storage
         .from('class-images')
-        .upload(filePath, file, {
+        .upload(filePath, optimizedFile, {
           upsert: true,
-          contentType: file.type
+          contentType: optimizedFile.type,
+          cacheControl: '3600',
         });
         
       if (uploadError) throw new Error(`Falha no upload: ${uploadError.message}`);
@@ -132,7 +203,7 @@ export const ClassImageUploader: React.FC<ClassImageUploaderProps> = ({
               alt="Modelo" 
               className="w-full h-32 object-contain mb-2 rounded"
             />
-            <span className="text-xs font-bold text-sky-600 flex items-center gap-1">
+            <span className="text-xs font-black text-white flex items-center gap-1">
               <Upload className="w-3 h-3" /> Trocar imagem
             </span>
           </div>
@@ -147,6 +218,10 @@ export const ClassImageUploader: React.FC<ClassImageUploaderProps> = ({
             </p>
           </div>
         )}
+
+        <p className="mt-2 text-[11px] font-black leading-tight text-white text-center">
+          Recomendado: 600 × 400 px • 150 DPI • qualidade 80% • máximo 150 KB
+        </p>
       </div>
       {errorMsg && (
         <p className="text-xs font-bold text-red-500 mt-1 text-center">{errorMsg}</p>

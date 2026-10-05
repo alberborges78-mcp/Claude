@@ -79,7 +79,8 @@ export const CartView: React.FC<CartViewProps> = ({ onNavigate }) => {
         campaign_id: campaign.id,
         customer_name: customerName.trim(),
         customer_whatsapp: e164Phone,
-        payment_method: paymentMethod,
+        // Neste projeto o checkout público é exclusivamente PIX.
+        payment_method: 'PIX',
         items: items.map((item) => ({
           class_id: item.class_id,
           student_name: item.student_name,
@@ -264,7 +265,7 @@ export const CartView: React.FC<CartViewProps> = ({ onNavigate }) => {
                 )}
 
                 {/* Barra de Quantidade e Subtotal */}
-                <div className="flex items-center justify-between pt-3 border-t border-[var(--seven-border-default)]">
+                <div className="flex flex-col min-[390px]:flex-row min-[390px]:items-center justify-between gap-3 pt-3 border-t border-[var(--seven-border-default)]">
                   <div className="flex items-center gap-2.5">
                     <span className="text-xs font-bold text-[var(--seven-text-secondary)]">Qtd:</span>
                     <div className="flex items-center border border-[var(--seven-border-default)] rounded-xl bg-[var(--seven-surface-input)] p-0.5">
@@ -290,7 +291,7 @@ export const CartView: React.FC<CartViewProps> = ({ onNavigate }) => {
                     </div>
                   </div>
 
-                  <div className="text-right">
+                  <div className="text-left min-[390px]:text-right">
                     <span className="text-xs text-[var(--seven-text-secondary)] block">Subtotal</span>
                     <span className="text-base sm:text-lg font-black text-[var(--seven-text-primary)] font-display">
                       {formatCurrency(item.subtotal_cents)}
@@ -398,7 +399,11 @@ export const CartView: React.FC<CartViewProps> = ({ onNavigate }) => {
                       Geração de QR Code e chave Copia e Cola instantâneos para pagamento.
                     </p>
                   </div>
-                </label>`r`n</div>
+                </label>
+
+                {/* Pagamento presencial permanece implementado para uso futuro,
+                    mas fica oculto neste projeto. A produção exige pagamento confirmado. */}
+              </div>
 
               {/* Box de Resumo Financeiro */}
               <div className="pt-4 border-t border-[var(--seven-border-default)] space-y-2.5 bg-[var(--seven-surface-input)] rounded-2xl p-4 border">

@@ -594,8 +594,8 @@ export const AdminQrScannerView: React.FC = () => {
 
       {/* Payment Modal */}
       {showPaymentModal && scannedOrder && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden flex flex-col max-h-[95dvh] sm:max-h-[90vh]">
             <div className="sticky top-0 bg-white px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 z-10 shrink-0">
               <div className="flex items-center gap-3">
                 <button
@@ -626,7 +626,7 @@ export const AdminQrScannerView: React.FC = () => {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-6 space-y-4">
+            <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
               <p className="text-xs text-slate-500 text-center">Selecione a forma de recebimento presencial:</p>
               <div className="grid grid-cols-2 gap-3">
                 {PAYMENT_METHODS.map((method) => {
@@ -670,16 +670,7 @@ export const AdminQrScannerView: React.FC = () => {
           </div>
         </div>
       )}
-    {/* === TEMPORARY DIAGNOSTIC PANEL === */}
-      <div className="fixed bottom-0 left-0 right-0 bg-slate-900 text-[10px] font-mono text-green-400 p-2 max-h-[30vh] overflow-auto z-[60] border-t-2 border-yellow-500">
-        <div className="flex items-center justify-between mb-1">
-          <span className="font-bold text-yellow-400">DIAGNÓSTICO QR (TEMP)</span>
-          <button onClick={() => { setQrDebugSteps([]); try { sessionStorage.removeItem('seven_qr_debug'); } catch {} }} className="text-[9px] bg-red-800 text-white px-2 py-0.5 rounded">LIMPAR</button>
-        </div>
-        {qrDebugSteps.length === 0 && <span className="text-slate-500 italic">Nenhum evento registrado.</span>}
-        {qrDebugSteps.map((s, i) => <div key={i} className="truncate">{s}</div>)}
-      </div>
-      {/* === END DIAGNOSTIC PANEL === */}
+      {/* Diagnóstico QR permanece instrumentado internamente, sem painel sobre a interface do ADMIN. */}
     </div>
   );
 };

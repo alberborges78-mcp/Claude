@@ -15,29 +15,13 @@ function MainApp() {
   const { isAuthenticated, authLoading } = useAuth();
   const [currentView, setCurrentView] = useState<string>('catalog');
   const [activeOrderToken, setActiveOrderToken] = useState<string>('');
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
 
+  // Tema oficial único: garante que preferências antigas de modo noturno não
+  // permaneçam aplicadas após a remoção do seletor Dia/Noite.
   useEffect(() => {
-    const savedTheme = localStorage.getItem('seven-theme');
-    if (savedTheme === 'dark') {
-      setTheme('dark');
-      document.documentElement.classList.add('dark');
-    } else {
-      setTheme('light');
-      document.documentElement.classList.remove('dark');
-    }
+    localStorage.removeItem('seven-theme');
+    document.documentElement.classList.remove('dark');
   }, []);
-
-  const toggleTheme = () => {
-    const newTheme = theme === 'light' ? 'dark' : 'light';
-    setTheme(newTheme);
-    localStorage.setItem('seven-theme', newTheme);
-    if (newTheme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  };
 
   // Handle URL path on initial load
   useEffect(() => {
@@ -65,8 +49,9 @@ function MainApp() {
         return;
       }
 
-      if (hash === '#admin') {
+      if (hash === '#admin' || pathname === '/admin') {
         setCurrentView(isAuthenticated ? 'admin' : 'login');
+        return;
       }
     }
   }, [isAuthenticated]);
@@ -81,6 +66,10 @@ function MainApp() {
       if (typeof window !== 'undefined' && window.history) {
         window.history.pushState({}, '', '/');
       }
+    } else if (view === 'admin' || view === 'login') {
+      if (typeof window !== 'undefined' && window.history) {
+        window.history.pushState({}, '', '/admin');
+      }
     }
     setCurrentView(view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -94,7 +83,7 @@ function MainApp() {
         ? "bg-slate-50 dark:bg-slate-950 bg-[url('/background-conceito.png')] bg-cover bg-center bg-fixed bg-blend-soft-light" 
         : "bg-slate-50 dark:bg-slate-950"
     }`}>
-      <Header currentView={currentView} onNavigate={handleNavigate} theme={theme} onToggleTheme={toggleTheme} />
+      <Header currentView={currentView} onNavigate={handleNavigate} />
 
       <main className="flex-1 relative z-10">
         <Suspense fallback={

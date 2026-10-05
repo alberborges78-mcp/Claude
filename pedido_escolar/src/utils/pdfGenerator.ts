@@ -84,7 +84,8 @@ export async function generateOrderPDF(order: Order, qrUrl: string): Promise<voi
   doc.setFont('helvetica', 'bold');
   doc.text('Escola / Campanha:', 14, currentY);
   doc.setFont('helvetica', 'normal');
-  doc.text(`COLÉGIO CONCEITO - LITTLE GAMES 2026`, 52, currentY);
+  const campaignName = order.campaign?.name || 'Campanha de Uniformes 2026';
+  doc.text(`${schoolName} - ${campaignName}`, 52, currentY);
 
   currentY += 6;
   doc.setFont('helvetica', 'bold');
@@ -114,7 +115,7 @@ export async function generateOrderPDF(order: Order, qrUrl: string): Promise<voi
   doc.setFont('helvetica', 'bold');
   doc.text('Previsão de Entrega:', 14, currentY);
   doc.setFont('helvetica', 'normal');
-  doc.text('A PARTIR DO DIA 12 DE OUTUBRO/26', 52, currentY);
+  doc.text(order.campaign?.delivery_estimate || 'Prazo informado pela Seven Malharia', 52, currentY);
 
   // Table of Items
   const tableRows: (string | number)[][] = [];

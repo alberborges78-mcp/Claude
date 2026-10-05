@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingBag, Shield, MapPin, Phone, Search, Sun, Moon, ArrowLeft } from 'lucide-react';
+import { ShoppingBag, Shield, MapPin, Phone, Search, ArrowLeft } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { formatCurrency } from '../utils/formatters';
@@ -7,11 +7,9 @@ import { formatCurrency } from '../utils/formatters';
 interface HeaderProps {
   currentView: string;
   onNavigate: (view: string) => void;
-  theme?: 'light' | 'dark';
-  onToggleTheme?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, theme, onToggleTheme }) => {
+export const Header: React.FC<HeaderProps> = ({ currentView, onNavigate }) => {
   const { totalPieces, totalAmountCents } = useCart();
   const { isAuthenticated } = useAuth();
 
@@ -141,29 +139,6 @@ export const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, theme, 
             <Shield className={`w-4 h-4 flex-shrink-0 ${currentView.startsWith('admin') ? 'text-white' : 'text-gray-500'}`} />
             <span className="hidden md:inline">{isAuthenticated ? 'Painel Admin' : 'Admin'}</span>
           </button>
-
-          {/* Toggle de Tema Dia/Noite */}
-          {onToggleTheme && (
-            <button
-              onClick={onToggleTheme}
-              aria-label={`Alternar para tema ${theme === 'light' ? 'Noite' : 'Dia'}`}
-              aria-pressed={theme === 'dark'}
-              title={`Modo ${theme === 'light' ? 'Dia' : 'Noite'}`}
-              className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:px-3 sm:gap-1.5 rounded-xl text-gray-700 bg-gray-100 hover:bg-gray-200 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-            >
-              {theme === 'light' ? (
-                <>
-                  <Sun className="w-4 h-4 flex-shrink-0 text-amber-500" />
-                  <span className="hidden md:inline text-xs font-semibold">Dia</span>
-                </>
-              ) : (
-                <>
-                  <Moon className="w-4 h-4 flex-shrink-0 text-blue-300" />
-                  <span className="hidden md:inline text-xs font-semibold">Noite</span>
-                </>
-              )}
-            </button>
-          )}
 
           {/* ── Carrinho ──────────────────────────────────────────────────
                totalPieces, totalAmountCents, onClick, aria-label preservados.

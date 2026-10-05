@@ -220,7 +220,7 @@ export const AdminCatalogManagementView: React.FC = () => {
       </div>
 
       {/* 1. Campaign Settings & Deadlines */}
-      <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+      <div className="bg-white p-4 sm:p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
         <h2 className="text-base font-black text-slate-900 font-['Outfit'] flex items-center gap-2">
           <Calendar className="w-5 h-5 text-sky-600" />
           Configuração da Campanha Ativa
@@ -254,11 +254,11 @@ export const AdminCatalogManagementView: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-2">
               <button
                 type="submit"
                 disabled={isSavingCampaign}
-                className="min-h-[44px] px-5 py-2.5 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-xl shadow transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full sm:w-auto min-h-[48px] px-5 py-2.5 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-xl shadow transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {isSavingCampaign ? 'Salvando...' : 'Salvar Configurações da Campanha'}
               </button>
@@ -278,7 +278,7 @@ export const AdminCatalogManagementView: React.FC = () => {
       </div>
 
       {/* 2. Classes (Turmas) CRUD */}
-      <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+      <div className="bg-white p-4 sm:p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-base font-black text-slate-900 font-['Outfit'] flex items-center gap-2">
@@ -290,17 +290,17 @@ export const AdminCatalogManagementView: React.FC = () => {
             </p>
           </div>
 
-          <form onSubmit={handleAddClass} className="flex items-center gap-2">
+          <form onSubmit={handleAddClass} className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
             <input
               type="text"
               placeholder="Nome da nova turma (Ex: 6º Ano)"
               value={newClassName}
               onChange={(e) => setNewClassName(e.target.value)}
-              className="px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium focus:bg-white outline-none"
+              className="w-full sm:w-64 min-h-[48px] px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:bg-white outline-none"
             />
             <button
               type="submit"
-              className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-bold flex items-center gap-1 shadow"
+              className="w-full sm:w-auto min-h-[48px] px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 shadow"
             >
               <Plus className="w-4 h-4" />
               Adicionar
@@ -345,13 +345,13 @@ export const AdminCatalogManagementView: React.FC = () => {
                           setEditingClassId(cls.id);
                           setEditingClassName(cls.name);
                         }}
-                        className="p-1.5 text-slate-400 hover:text-slate-700 rounded"
+                        className="p-1.5 text-white hover:text-cyan-200 rounded transition-colors"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => handleDeleteClass(cls.id)}
-                        className="p-1.5 text-slate-400 hover:text-red-600 rounded"
+                        className="p-1.5 text-red-200 hover:text-red-100 rounded transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -412,7 +412,7 @@ export const AdminCatalogManagementView: React.FC = () => {
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200">
           <button type="button" onClick={handleAddPriceRow}
-            className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-black text-sm rounded-xl flex items-center justify-center gap-2">
+            className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-sky-600 hover:bg-sky-500 border border-sky-400 text-white font-black text-sm rounded-xl shadow flex items-center justify-center gap-2 transition-colors">
             <Plus className="w-4 h-4" /> Adicionar tamanho
           </button>
           <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">

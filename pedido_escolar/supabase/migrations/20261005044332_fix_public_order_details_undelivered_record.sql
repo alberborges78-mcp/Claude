@@ -1,0 +1,3 @@
+-- Migration exists in remote history. Local placeholder retained to keep CLI history aligned.
+-- Remote change: fix_public_order_details_undelivered_record.
+-- The live database is authoritative for this already-applied migration.

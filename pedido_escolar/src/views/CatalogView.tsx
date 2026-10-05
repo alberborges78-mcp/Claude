@@ -25,10 +25,28 @@ export const CatalogView: React.FC<CatalogViewProps> = ({ onNavigate }) => {
   const { addItem, totalPieces } = useCart();
   const store = db.getStore();
   const school = db.getSchools()[0];
-  const campaign = db.getActiveCampaign() || db.getCampaigns()[0];
+  const [campaign, setCampaign] = useState(() => db.getActiveCampaign() || db.getCampaigns()[0]);
   const [classes, setClasses] = useState<ClassItem[]>([]);
   const [prices, setPrices] = useState<any[]>([]);
   const [pricesError, setPricesError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    db.getCampaignsAsync(school?.id)
+      .then((campaigns) => {
+        if (cancelled) return;
+        const persistedCampaign = campaigns.find((item) => item.is_active) || campaigns[0];
+        if (persistedCampaign) setCampaign(persistedCampaign);
+      })
+      .catch((err) => {
+        console.error('Erro ao carregar campanha ativa:', err);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [school?.id]);
 
   useEffect(() => {
     if (campaign) {
@@ -41,7 +59,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({ onNavigate }) => {
           setPricesError('Falha ao carregar tabela de preços. Verifique sua conexão.');
         });
     }
-  }, [campaign]);
+  }, [campaign?.id]);
 
   const isCampaignOpen = campaign ? db.isCampaignOpen(campaign) : false;
 
@@ -249,7 +267,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({ onNavigate }) => {
           {/* ── Top block: Badges, Texto e Logo ──────────────────── */}
           <div className="flex flex-row items-center justify-between gap-3 sm:gap-4">
             
-            <div className="flex-1 space-y-1.5 animate-catalog-fade-up min-w-0" style={{ animationDelay: '4.5s' }}>
+            <div className="flex-1 space-y-1.5 animate-catalog-fade-up min-w-0" style={{ animationDelay: '0s' }}>
               
               {/* Badges - Little Games (Destaque Principal) + Campanha */}
               <div className="flex flex-row items-center gap-3">
@@ -281,7 +299,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({ onNavigate }) => {
             </div>
 
             {/* Logo do Colégio - Redimensionada e Estática */}
-            <div className="flex-shrink-0 animate-catalog-fade-up relative" style={{ animationDelay: '4.6s' }}>
+            <div className="flex-shrink-0 animate-catalog-fade-up relative" style={{ animationDelay: '0.05s' }}>
               {/* Leve glow atrás da logo para garantir contraste sobre qualquer área da arte */}
               <div className="absolute inset-0 bg-white/10 blur-xl rounded-full" />
               <img src="/logo.png" alt="Colégio Conceito" className="relative h-16 sm:h-20 md:h-24 w-auto object-contain drop-shadow-lg" />
@@ -291,7 +309,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({ onNavigate }) => {
 
           {/* ── Info Cards ───────────────────────────────────────────────── */}
           {/* Dados preservados: campaign?.ends_at, campaign?.delivery_estimate, store.maps_url */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 animate-catalog-fade-up" style={{ animationDelay: '4.7s' }}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 animate-catalog-fade-up" style={{ animationDelay: '0.1s' }}>
 
             {/* Prazo */}
             <div className="bg-teal-600/90 backdrop-blur-md border border-teal-400/50 p-3 sm:p-3.5 rounded-xl flex items-start sm:items-center gap-3 shadow-sm">
@@ -354,7 +372,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({ onNavigate }) => {
              Valores preservados: R$ 30,00 / R$ 40,00 / R$ 50,00
              Somente apresentação alterada.
         ─────────────────────────────────────────────────────────────────── */}
-        <div className="bg-[var(--seven-surface-card)] rounded-2xl p-4 sm:p-5 shadow-sm border border-[var(--seven-border-default)] mb-8 animate-catalog-fade-up" style={{ animationDelay: '4.8s' }}>
+        <div className="bg-[var(--seven-surface-card)] rounded-2xl p-4 sm:p-5 shadow-sm border border-[var(--seven-border-default)] mb-8 animate-catalog-fade-up" style={{ animationDelay: '0.15s' }}>
           {/* Cabeçalho da tabela */}
           <div className="flex items-center gap-2 mb-3">
             <Shirt className="w-4 h-4 text-teal-600 dark:text-teal-400 flex-shrink-0" />
@@ -393,11 +411,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({ onNavigate }) => {
         </div>
 
         {/* ── Cabeçalho da seção de turmas ────────────────────────────────── */}
-        <div className="mb-6 animate-catalog-fade-up" style={{ animationDelay: '4.9s' }}>
-          <h2 className="font-display font-black text-xl sm:text-2xl text-[var(--seven-text-primary)] tracking-tight leading-tight">
+        <div className="mb-6 animate-catalog-fade-up" style={{ animationDelay: '0.2s' }}>
+          <h2 className="font-display font-black text-xl sm:text-2xl text-white tracking-tight leading-tight">
             Escolha a Turma do Aluno
           </h2>
-          <p className="text-xs sm:text-sm text-[var(--seven-text-secondary)] mt-1">
+          <p className="text-xs sm:text-sm font-semibold text-slate-200 mt-1">
             Selecione a turma para visualizar a camisa e personalizar o pedido
           </p>
         </div>
@@ -413,7 +431,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({ onNavigate }) => {
             <div
               key={cls.id}
               className="h-full animate-catalog-fade-up"
-              style={{ animationDelay: `${5.0 + Math.min(index * 0.07, 0.42)}s` }}
+              style={{ animationDelay: `${0.2 + Math.min(index * 0.04, 0.2)}s` }}
             >
               <div className="group h-full bg-[var(--seven-surface-card)] rounded-xl border border-[var(--seven-border-default)] shadow-sm transition-all duration-300 ease-out overflow-hidden flex flex-col motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-md motion-safe:hover:border-teal-300 active:scale-[0.99] focus-within:ring-2 focus-within:ring-teal-500 focus-within:ring-offset-2">
                 {/* ── Área do Jersey ────────────────────────────────────────────
@@ -439,6 +457,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({ onNavigate }) => {
                     <img
                       src={cls.image_url}
                       alt={cls.name}
+                      loading="lazy"
+                      decoding="async"
+                      fetchPriority="low"
                       className="max-h-40 w-auto object-contain drop-shadow-md transition-transform duration-300 ease-out motion-safe:group-hover:scale-[1.03]"
                     />
                   ) : (

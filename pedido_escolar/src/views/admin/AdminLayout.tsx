@@ -36,7 +36,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onNavigatePublic }) =>
   ];
 
   return (
-    <div className="seven-admin max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-20 space-y-6">
+    <div className="seven-admin max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24 space-y-4 sm:space-y-6 overflow-x-hidden">
       {/* Admin Subheader Bar (no-print) */}
       <div className="no-print bg-slate-900 text-white p-4 sm:p-5 rounded-3xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -44,7 +44,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onNavigatePublic }) =>
             <Shield className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-black text-sm sm:text-base font-['Outfit']">
                 Painel Administrativo Seven
               </span>
@@ -58,7 +58,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onNavigatePublic }) =>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
           <button
             onClick={onNavigatePublic}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-all"
