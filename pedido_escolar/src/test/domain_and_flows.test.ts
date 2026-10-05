@@ -359,7 +359,7 @@ describe('SEVEN PEDIDOS ESCOLARES — FASE 2: Auditoria de Produção e Hardenin
 
   // 16. Mapa de produção
   it('16. Mapa de produção deve agrupar quantidades por tamanho e listar personalizações', async () => {
-    await db.createOrder({
+    const productionOrder = await db.createOrder({
       campaign_id: CAMPAIGN_ID,
       customer_name: 'Pai',
       customer_whatsapp: '+5596991112233',
@@ -382,6 +382,9 @@ describe('SEVEN PEDIDOS ESCOLARES — FASE 2: Auditoria de Produção e Hardenin
         },
       ],
     });
+
+    // Regra atual: somente pedidos pagos entram no mapa de produção.
+    db.confirmPayment(productionOrder.id, 'admin-test', 'DINHEIRO');
 
     const map = db.getProductionMap(CAMPAIGN_ID, CLASS_1_ID);
     expect(map.totalQuantity).toBe(3);

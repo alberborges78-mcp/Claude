@@ -15,7 +15,7 @@ describe('E2E DOM Integration — Sequência Completa de Produção (Seção 15)
     const { container } = render(<App />);
 
     // 1. Catálogo inicial: localiza card do 1º Ano e clica para pedir
-    expect(screen.getByText('COLÉGIO CONCEITO')).toBeInTheDocument();
+    expect(screen.getByText(/Colégio Conceito 2026/i)).toBeInTheDocument();
     
     const pedido1AnoBtns = screen.getAllByRole('button', { name: /Fazer Pedido desta Turma/i });
     // Clica no botão correspondente ao 1º Ano (índice 4 no seed das 9 turmas)
