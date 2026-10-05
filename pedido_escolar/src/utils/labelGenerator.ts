@@ -30,27 +30,48 @@ const generateSingleLabelHTML = async (order: Order, isThermal: boolean): Promis
 
   const items = order.items || [];
   const itemsSummary = items.map(item =>
-    `${item.quantity}x ${item.size_label}`
-  ).join(', ');
+    `${item.quantity} ${item.quantity === 1 ? 'CAMISA' : 'CAMISAS'} • TAM. ${item.size_label}`
+  ).join(' | ');
 
-  const personalizationNote = items.some(i => i.personalizations && i.personalizations.length > 0)
-    ? '<span class="warning">★ PERSONALIZADO ★</span>'
+  // Só marca como personalizado quando existe nome ou número realmente preenchido.
+  // O banco pode conter registros de personalização vazios para peças sem estampa.
+  const hasPersonalization = items.some(item =>
+    (item.personalizations || []).some(p =>
+      Boolean(p.custom_name?.trim()) || Boolean(p.custom_number?.trim())
+    )
+  );
+  const personalizationDetails = items.flatMap(item =>
+    (item.personalizations || [])
+      .filter(p => Boolean(p.custom_name?.trim()) || Boolean(p.custom_number?.trim()))
+      .map(p => {
+        const parts = [
+          p.custom_name?.trim() ? `NOME: ${p.custom_name.trim()}` : '',
+          p.custom_number?.trim() ? `Nº: ${p.custom_number.trim()}` : ''
+        ].filter(Boolean);
+        return parts.join(' • ');
+      })
+  );
+  const personalizationNote = hasPersonalization
+    ? `<div class="personalization"><strong>★ PERSONALIZADO ★</strong><br>${personalizationDetails.join('<br>')}</div>`
     : '';
 
   // Layout para A4 (99x38.1mm)
   if (!isThermal) {
     return `
       <div class="a4-label">
-        <div class="a4-header">
-          <span class="a4-short">${shortNumber}</span>
-          <img src="${qrDataUrl}" class="a4-qr" alt="QR" />
-        </div>
-        <div class="a4-full">${order.order_number}</div>
-        <div class="a4-info">
-          <strong>${items[0]?.student_name || 'N/A'}</strong> • ${items[0]?.class_name || ''}
-        </div>
-        <div class="a4-details">
-          ${itemsSummary} ${personalizationNote}
+        <div class="a4-content">
+          <div class="a4-text">
+            <div class="a4-short">${shortNumber}</div>
+            <div class="a4-full">${order.order_number}</div>
+            <div class="a4-info">
+              <strong>${items[0]?.student_name || 'N/A'}</strong> • ${items[0]?.class_name || ''}
+            </div>
+            <div class="a4-details">${itemsSummary}</div>
+            ${personalizationNote}
+          </div>
+          <div class="a4-qr-wrap">
+            <img src="${qrDataUrl}" class="a4-qr" alt="QR de pesquisa" />
+          </div>
         </div>
       </div>`;
   }
@@ -106,6 +127,8 @@ export const generateBatchLabelsHTML = async (
     <style>
       body { margin: 0; padding: 0; background: white; font-family: Arial, sans-serif; }
       .warning { color: red; font-weight: bold; font-size: 8px; }
+      .personalization { color: #b91c1c; font-weight: 900; font-size: 10px; line-height: 1.15; text-align: center; margin-top: 1mm; }
+      .personalization strong { font-size: 10px; letter-spacing: .2px; }
 
       /* Estilos A4 */
       .a4-page {
@@ -115,15 +138,17 @@ export const generateBatchLabelsHTML = async (
       }
       .a4-label {
         width: 99mm; height: 38.1mm; padding: 2mm; box-sizing: border-box;
-        border: 1px dashed #eee; display: flex; flex-direction: column; justify-content: space-between;
+        display: flex; align-items: center; justify-content: center;
         overflow: hidden; position: relative;
       }
-      .a4-header { display: flex; justify-content: space-between; align-items: center; }
-      .a4-short { font-size: 22px; font-weight: 900; line-height: 1; }
-      .a4-qr { width: 30mm; height: 30mm; }
-      .a4-full { font-size: 9px; font-weight: bold; color: #555; }
-      .a4-info { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .a4-details { font-size: 9px; color: #333; }
+      .a4-content { width: 100%; height: 100%; display: grid; grid-template-columns: 58mm 33mm; align-items: center; justify-content: center; column-gap: 2mm; }
+      .a4-text { min-width: 0; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2mm; }
+      .a4-short { font-size: 32px; font-weight: 900; line-height: .95; letter-spacing: .5px; }
+      .a4-full { font-size: 10px; font-weight: 800; color: #333; }
+      .a4-info { width: 100%; font-size: 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+      .a4-details { width: 100%; font-size: 10px; font-weight: 800; color: #111; text-align: center; line-height: 1.2; }
+      .a4-qr-wrap { width: 33mm; display: flex; align-items: center; justify-content: center; }
+      .a4-qr { width: 27mm; height: 27mm; display: block; }
 
       /* Estilos Térmicos */
       .thermal-page {

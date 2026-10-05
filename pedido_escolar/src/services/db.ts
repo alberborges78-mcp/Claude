@@ -1598,6 +1598,7 @@ class DatabaseService {
           class_name,
           student_name,
           size_label,
+          delivered_size_label,
           unit_price_cents,
           quantity,
           subtotal_cents,
@@ -1641,6 +1642,7 @@ class DatabaseService {
               class_name: item.class_name || '',
               student_name: item.student_name || '',
               size_label: item.size_label || '',
+              delivered_size_label: item.delivered_size_label || null,
               unit_price_cents: Number(item.unit_price_cents) || 0,
               quantity: Number(item.quantity) || 0,
               subtotal_cents: Number(item.subtotal_cents) || 0,
@@ -1724,6 +1726,26 @@ class DatabaseService {
 
     // Fallback to local state
     return this.getOrders(filters as any);
+  }
+
+  public async changeDeliveredSize(orderItemId: string, deliveredSizeLabel: string): Promise<void> {
+    if (isSupabaseConfigured) {
+      const { error } = await supabase.rpc('rpc_admin_change_delivered_size', {
+        p_order_item_id: orderItemId,
+        p_delivered_size_label: deliveredSizeLabel,
+      });
+      if (error) throw new Error(`Erro ao trocar tamanho: ${error.message}`);
+      return;
+    }
+
+    for (const order of this.state.orders) {
+      const item = order.items?.find(i => i.id === orderItemId);
+      if (item) {
+        item.delivered_size_label = deliveredSizeLabel === item.size_label ? null : deliveredSizeLabel;
+        return;
+      }
+    }
+    throw new Error('Item não encontrado.');
   }
 
   public async getClassReportAsync(

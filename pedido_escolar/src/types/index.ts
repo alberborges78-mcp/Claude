@@ -75,6 +75,7 @@ export interface OrderItem {
   class_name: string;
   student_name: string;
   size_label: string;
+  delivered_size_label?: string | null;
   unit_price_cents: number;
   quantity: number;
   subtotal_cents: number;

@@ -274,6 +274,11 @@
   opacity: 1 !important;
   border-color: #99F6E4 !important;
 }
+.seven-admin select option {
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
+}
 .seven-admin input::placeholder,
 .seven-admin textarea::placeholder {
   color: #475569 !important;

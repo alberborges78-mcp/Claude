@@ -19,6 +19,8 @@ import { generateOrderPDF } from '../../utils/pdfGenerator';
 import { generateBatchLabelsHTML, printLabels } from '../../utils/labelGenerator';
 import { useAuth } from '../../context/AuthContext';
 
+const SIZE_OPTIONS = ['2','4','6','8','10','12','14','16','PP','P','M','G','GG','XG','XXG','XXXG'];
+
 const PAYMENT_METHODS: { value: InStorePaymentMethod; label: string }[] = [
   { value: 'PIX', label: 'PIX' },
   { value: 'DEBITO', label: 'DÉBITO' },
@@ -51,6 +53,11 @@ export const AdminOrdersView: React.FC = () => {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<InStorePaymentMethod | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [pendingSizeChanges, setPendingSizeChanges] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setPendingSizeChanges({});
+  }, [selectedOrder?.id]);
 
   // Load orders from Supabase asynchronously
   useEffect(() => {
@@ -144,6 +151,28 @@ export const AdminOrdersView: React.FC = () => {
     } catch (e) {
       console.error('Erro ao gerar etiquetas:', e);
       alert('Não foi possível gerar as etiquetas.');
+    }
+  };
+
+  const handleConfirmSizeChange = async (itemId: string, currentSize: string) => {
+    const newSize = pendingSizeChanges[itemId] || currentSize;
+    if (isProcessing || newSize === currentSize) return;
+    setIsProcessing(true);
+    try {
+      await db.changeDeliveredSize(itemId, newSize);
+      const allOrders = await db.getOrdersAsync({});
+      setOrders(allOrders);
+      const refreshed = allOrders.find(o => o.id === selectedOrder?.id) || null;
+      setSelectedOrder(refreshed);
+      setPendingSizeChanges(prev => {
+        const next = { ...prev };
+        delete next[itemId];
+        return next;
+      });
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Erro ao trocar tamanho.');
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -540,15 +569,44 @@ export const AdminOrdersView: React.FC = () => {
                           {item.student_name} - <span className="text-sky-700">{item.class_name}</span>
                         </p>
                         <p className="text-[11px] text-slate-500">
-                          Tamanho: <strong>{item.size_label}</strong> (Qtd: {item.quantity}) • {formatCurrency(item.unit_price_cents)}/unid.
+                          Tamanho pedido: <strong>{item.size_label}</strong> • Quantidade: <strong>{item.quantity}</strong> • {formatCurrency(item.unit_price_cents)}/unid.
                         </p>
-                        {item.personalizations && item.personalizations.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                          <span className="text-[10px] font-bold uppercase text-slate-600">Trocar para o tamanho:</span>
+                          <select
+                            value={pendingSizeChanges[item.id] ?? item.delivered_size_label ?? item.size_label}
+                            disabled={isProcessing}
+                            onChange={(e) => setPendingSizeChanges(prev => ({ ...prev, [item.id]: e.target.value }))}
+                            className="h-8 rounded-lg border border-slate-300 bg-white px-2 text-xs font-black text-slate-950 [color-scheme:light]"
+                            aria-label={`Novo tamanho de ${item.student_name}`}
+                          >
+                            {SIZE_OPTIONS.map(size => <option key={size} value={size}>{size}</option>)}
+                          </select>
+                          {pendingSizeChanges[item.id] && pendingSizeChanges[item.id] !== (item.delivered_size_label || item.size_label) && (
+                            <button
+                              type="button"
+                              disabled={isProcessing}
+                              onClick={() => handleConfirmSizeChange(item.id, item.delivered_size_label || item.size_label)}
+                              className="h-8 rounded-lg bg-emerald-600 px-3 text-[10px] font-black uppercase text-white hover:bg-emerald-700 disabled:opacity-60"
+                            >
+                              Confirmar troca
+                            </button>
+                          )}
+                          {item.delivered_size_label && item.delivered_size_label !== item.size_label && (
+                            <span className="rounded-md bg-amber-100 px-2 py-1 text-[10px] font-black text-amber-900">
+                              TROCA: {item.size_label} → {item.delivered_size_label}
+                            </span>
+                          )}
+                        </div>
+                        {item.personalizations?.some((p) => Boolean(p.custom_name?.trim()) || Boolean(p.custom_number?.trim())) && (
                           <div className="mt-1 space-y-0.5">
-                            {item.personalizations.map((p) => (
-                              <p key={p.piece_index} className="text-[11px] text-sky-800">
-                                ↳ Peça {p.piece_index}: {p.custom_name || p.custom_number ? `${p.custom_name || ''} ${p.custom_number ? `(${p.custom_number})` : ''}` : 'Sem personalização'}
-                              </p>
-                            ))}
+                            {item.personalizations
+                              .filter((p) => Boolean(p.custom_name?.trim()) || Boolean(p.custom_number?.trim()))
+                              .map((p) => (
+                                <p key={p.piece_index} className="text-[11px] text-sky-800">
+                                  ↳ Peça {p.piece_index}: {[p.custom_name?.trim(), p.custom_number?.trim() ? `Nº ${p.custom_number.trim()}` : ''].filter(Boolean).join(' • ')}
+                                </p>
+                              ))}
                           </div>
                         )}
                       </div>
