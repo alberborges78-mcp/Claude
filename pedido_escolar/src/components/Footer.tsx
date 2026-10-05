@@ -1,9 +1,11 @@
 import React from 'react';
 import { MapPin, Phone, ExternalLink, Clock, ShieldCheck } from 'lucide-react';
-import { db } from '../services/db';
+import { STORE_PUBLIC_INFO } from '../config/store';
+
+const CURRENT_YEAR = new Date().getFullYear();
 
 export const Footer: React.FC = () => {
-  const store = db.getStore();
+  const store = STORE_PUBLIC_INFO;
 
   return (
     <footer className="bg-gray-950 text-gray-300 border-t border-gray-800/80 pt-12 pb-8 mt-auto no-print">
@@ -84,7 +86,7 @@ export const Footer: React.FC = () => {
 
         {/* ── Linha Inferior de Copyright ────────────────────────────────── */}
         <div className="border-t border-gray-800/80 pt-6 text-center text-xs text-gray-500 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p>© {new Date().getFullYear()} Seven Malharia. Todos os direitos reservados.</p>
+          <p>© {CURRENT_YEAR} Seven Malharia. Todos os direitos reservados.</p>
           <div className="flex items-center gap-4">
             <a href="/privacidade" className="hover:text-gray-300 transition-colors underline underline-offset-2">
               Política de Privacidade

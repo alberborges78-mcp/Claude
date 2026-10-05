@@ -145,14 +145,14 @@ export const AdminProductionMapView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Controls / Filter Header */}
-      <div className="no-print bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+      <div className="no-print bg-[#0F4D49] p-6 rounded-3xl border border-teal-700 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 font-['Outfit'] flex items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-black text-white font-['Outfit'] flex items-center gap-2">
               <Layers className="w-6 h-6 text-sky-600" />
               Mapa de Produção por Turma
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm font-semibold text-teal-50">
               Grade de corte/costura agregada por tamanho e listagem de personalizações
             </p>
           </div>
@@ -180,7 +180,7 @@ export const AdminProductionMapView: React.FC = () => {
         {/* Dropdowns */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
           <div className="space-y-1">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <label className="text-xs font-black uppercase tracking-wider text-white">
               Campanha
             </label>
             <select
@@ -189,7 +189,7 @@ export const AdminProductionMapView: React.FC = () => {
                 setSelectedCampaignId(e.target.value);
               }}
               disabled={loadingCampaigns}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-none disabled:opacity-50"
+              className="w-full min-h-[44px] px-3 py-2 bg-white border border-teal-200 rounded-xl text-sm font-black text-slate-950 focus:outline-none focus:ring-2 focus:ring-sky-400 disabled:opacity-50"
             >
               {loadingCampaigns ? (
                 <option>Carregando...</option>
@@ -206,14 +206,14 @@ export const AdminProductionMapView: React.FC = () => {
           </div>
 
           <div className="space-y-1">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <label className="text-xs font-black uppercase tracking-wider text-white">
               Turma Selecionada
             </label>
             <select
               value={selectedClassId}
               onChange={(e) => setSelectedClassId(e.target.value)}
               disabled={loadingClasses}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-black text-sky-800 focus:bg-white focus:outline-none disabled:opacity-50"
+              className="w-full min-h-[44px] px-3 py-2 bg-white border border-teal-200 rounded-xl text-sm font-black text-slate-950 focus:outline-none focus:ring-2 focus:ring-sky-400 disabled:opacity-50"
             >
               {loadingClasses ? (
                 <option>Carregando...</option>

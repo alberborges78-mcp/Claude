@@ -27,14 +27,12 @@ import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { getPixProvider } from '../adapters/pix/pixProvider';
 import { getWhatsAppProvider } from '../adapters/whatsapp/whatsappProvider';
 import { generateOrderNumber, generateSecureToken } from '../utils/security';
+import { STORE_PUBLIC_INFO } from '../config/store';
 
 // Initial Canonical Database Seeds
 const INITIAL_STORE: Store = {
   id: '11111111-1111-1111-1111-111111111111',
-  name: 'SEVEN MALHARIA',
-  address: 'Avenida Professora Cora de Carvalho, 2042-B, Centro, atrás do SENAI',
-  whatsapp: '+5596991605151',
-  maps_url: 'https://maps.google.com/?q=Avenida+Professora+Cora+de+Carvalho,+2042-B,+Centro,+Macapa+-+AP',
+  ...STORE_PUBLIC_INFO,
   created_at: '2026-09-01T00:00:00Z',
 };
 
@@ -224,6 +222,31 @@ class DatabaseService {
     if (idx === -1) return undefined;
     this.state.campaigns[idx] = { ...this.state.campaigns[idx], ...updates };
     return this.state.campaigns[idx];
+  }
+
+  public async updateCampaignAsync(id: string, updates: Partial<Campaign>): Promise<Campaign> {
+    if (isSupabaseConfigured) {
+      const { data, error } = await supabase
+        .from('campaigns')
+        .update(updates)
+        .eq('id', id)
+        .select('*')
+        .single();
+
+      if (error) {
+        console.error('Erro ao atualizar campanha no Supabase:', error);
+        throw new Error(`Falha ao salvar campanha: ${error.message} (code: ${error.code})`);
+      }
+
+      const persisted = data as Campaign;
+      const idx = this.state.campaigns.findIndex((c) => c.id === id);
+      if (idx >= 0) this.state.campaigns[idx] = persisted;
+      return persisted;
+    }
+
+    const updated = this.updateCampaign(id, updates);
+    if (!updated) throw new Error('Campanha não encontrada.');
+    return updated;
   }
 
   public isCampaignOpen(campaign: Campaign): boolean {

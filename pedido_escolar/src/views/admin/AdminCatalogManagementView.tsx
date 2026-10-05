@@ -12,14 +12,14 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { db } from '../../services/db';
-import { formatCurrency } from '../../utils/formatters';
 import { ClassImageUploader } from '../../components/ClassImageUploader';
 
 export const AdminCatalogManagementView: React.FC = () => {
   const [refresh, setRefresh] = useState(0);
 
-  const campaigns = db.getCampaigns();
-  const activeCampaign = db.getActiveCampaign() || campaigns[0];
+  const localCampaigns = db.getCampaigns();
+  const [campaigns, setCampaigns] = useState(localCampaigns);
+  const activeCampaign = campaigns.find((campaign) => campaign.is_active) || campaigns[0];
   const [classes, setClasses] = useState<any[]>([]);
   const [prices, setPrices] = useState<any[]>([]);
   const [priceLoadError, setPriceLoadError] = useState<string | null>(null);
@@ -50,6 +50,20 @@ export const AdminCatalogManagementView: React.FC = () => {
     activeCampaign?.delivery_estimate || '20 a 25 dias após o encerramento da campanha'
   );
   const [campaignSavedFeedback, setCampaignSavedFeedback] = useState(false);
+  const [campaignSaveError, setCampaignSaveError] = useState<string | null>(null);
+  const [isSavingCampaign, setIsSavingCampaign] = useState(false);
+
+  React.useEffect(() => {
+    db.getCampaignsAsync()
+      .then((persistedCampaigns) => {
+        if (persistedCampaigns.length === 0) return;
+        setCampaigns(persistedCampaigns);
+        const persistedActive = persistedCampaigns.find((campaign) => campaign.is_active) || persistedCampaigns[0];
+        setCampaignEndDate(persistedActive.ends_at.slice(0, 10));
+        setDeliveryEstimate(persistedActive.delivery_estimate || '');
+      })
+      .catch((err) => console.error('Erro ao carregar campanhas persistidas:', err));
+  }, [refresh]);
 
   // Grade de tamanhos: edição em lote, persistida somente no botão Salvar.
   const [draftPrices, setDraftPrices] = useState<any[]>([]);
@@ -109,16 +123,32 @@ export const AdminCatalogManagementView: React.FC = () => {
     }
   };
 
-  const handleSaveCampaign = (e: React.FormEvent) => {
+  const handleSaveCampaign = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeCampaign) return;
-    db.updateCampaign(activeCampaign.id, {
-      ends_at: `${campaignEndDate}T23:59:59Z`,
-      delivery_estimate: deliveryEstimate,
-    });
-    setCampaignSavedFeedback(true);
-    setTimeout(() => setCampaignSavedFeedback(false), 3000);
-    setRefresh((p) => p + 1);
+    if (!activeCampaign || isSavingCampaign) return;
+
+    setIsSavingCampaign(true);
+    setCampaignSaveError(null);
+    setCampaignSavedFeedback(false);
+
+    try {
+      const persisted = await db.updateCampaignAsync(activeCampaign.id, {
+        ends_at: `${campaignEndDate}T23:59:59Z`,
+        delivery_estimate: deliveryEstimate.trim(),
+      });
+      setCampaigns((current) =>
+        current.map((campaign) => (campaign.id === persisted.id ? persisted : campaign))
+      );
+      setCampaignSavedFeedback(true);
+      setTimeout(() => setCampaignSavedFeedback(false), 3000);
+    } catch (error: unknown) {
+      console.error('Erro ao salvar configurações da campanha:', error);
+      setCampaignSaveError(
+        error instanceof Error ? error.message : 'Não foi possível salvar as configurações da campanha.'
+      );
+    } finally {
+      setIsSavingCampaign(false);
+    }
   };
 
   const handleSaveAllPrices = async () => {
@@ -200,26 +230,26 @@ export const AdminCatalogManagementView: React.FC = () => {
           <form onSubmit={handleSaveCampaign} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700 uppercase">
+                <label className="text-xs font-black text-teal-50 uppercase tracking-wide">
                   Data de Encerramento dos Pedidos
                 </label>
                 <input
                   type="date"
                   value={campaignEndDate}
                   onChange={(e) => setCampaignEndDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 border border-teal-200 rounded-xl text-sm font-bold text-slate-950 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700 uppercase">
+                <label className="text-xs font-black text-teal-50 uppercase tracking-wide">
                   Previsão de Entrega
                 </label>
                 <input
                   type="text"
                   value={deliveryEstimate}
                   onChange={(e) => setDeliveryEstimate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 border border-teal-200 rounded-xl text-sm font-bold text-slate-950 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
                 />
               </div>
             </div>
@@ -227,13 +257,19 @@ export const AdminCatalogManagementView: React.FC = () => {
             <div className="flex items-center gap-3 pt-2">
               <button
                 type="submit"
-                className="px-5 py-2.5 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-xl shadow transition-all active:scale-95"
+                disabled={isSavingCampaign}
+                className="min-h-[44px] px-5 py-2.5 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-xl shadow transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Salvar Configurações da Campanha
+                {isSavingCampaign ? 'Salvando...' : 'Salvar Configurações da Campanha'}
               </button>
               {campaignSavedFeedback && (
-                <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
-                  <Check className="w-4 h-4" /> Alterações salvas com sucesso!
+                <span className="text-xs font-bold text-emerald-300 flex items-center gap-1">
+                  <Check className="w-4 h-4" /> Alterações salvas no banco com sucesso!
+                </span>
+              )}
+              {campaignSaveError && (
+                <span className="text-xs font-bold text-red-200 flex items-center gap-1">
+                  <AlertCircle className="w-4 h-4" /> {campaignSaveError}
                 </span>
               )}
             </div>

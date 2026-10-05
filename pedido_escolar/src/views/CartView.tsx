@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ShoppingBag,
   Trash2,
   ArrowLeft,
   CheckCircle,
   QrCode,
-  Store as StoreIcon,
   ShieldCheck,
   AlertCircle,
   Sparkles,
@@ -33,6 +32,7 @@ export const CartView: React.FC<CartViewProps> = ({ onNavigate }) => {
   const [customerPhone, setCustomerPhone] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('PIX');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const checkoutLockRef = useRef(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isConfirmingClear, setIsConfirmingClear] = useState(false);
 
@@ -43,6 +43,10 @@ export const CartView: React.FC<CartViewProps> = ({ onNavigate }) => {
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Bloqueio síncrono: impede dois submits antes de o React aplicar isSubmitting.
+    if (checkoutLockRef.current) return;
+
     setErrorMsg(null);
 
     if (items.length === 0) {
@@ -65,6 +69,7 @@ export const CartView: React.FC<CartViewProps> = ({ onNavigate }) => {
       return;
     }
 
+    checkoutLockRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -89,6 +94,7 @@ export const CartView: React.FC<CartViewProps> = ({ onNavigate }) => {
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Erro ao criar pedido. Tente novamente.');
     } finally {
+      checkoutLockRef.current = false;
       setIsSubmitting(false);
     }
   };

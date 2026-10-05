@@ -1,4 +1,3 @@
-import QRCode from 'qrcode';
 import { PixChargeResult, PixProvider, PixStatusResult } from '../../types';
 
 /**
@@ -25,6 +24,8 @@ export class MockPixProvider implements PixProvider {
 
     let qrCodeBase64 = '';
     try {
+      // QRCode só é carregado quando o checkout PIX realmente precisa gerar a imagem.
+      const { default: QRCode } = await import('qrcode');
       qrCodeBase64 = await QRCode.toDataURL(pixCopiaECola, {
         margin: 1,
         width: 300,

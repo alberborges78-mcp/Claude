@@ -285,7 +285,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onTabCha
                   <tr key={item.classId} className="hover:bg-slate-50 transition-colors">
                     <td className="p-3 font-extrabold text-white">{item.className}</td>
                     <td className="p-3 text-center font-bold text-teal-50">{item.ordersCount}</td>
-                    <td className="p-3 text-center font-black text-sky-800">{item.piecesCount}</td>
+                    <td className="p-3 text-center font-black text-white">{item.piecesCount}</td>
                     <td className="p-3 text-center">
                       <span className="text-emerald-100 font-bold bg-emerald-700 px-2 py-0.5 rounded-md">
                         {item.paidCount}

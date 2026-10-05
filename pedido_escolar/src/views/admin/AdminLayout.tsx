@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import {
   LayoutDashboard,
   Package,
@@ -9,15 +9,14 @@ import {
   LogOut,
   ArrowLeft,
   Shield,
-  Phone,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { AdminDashboardView } from './AdminDashboardView';
-import { AdminOrdersView } from './AdminOrdersView';
-import { AdminClassReportView } from './AdminClassReportView';
-import { AdminProductionMapView } from './AdminProductionMapView';
-import { AdminQrScannerView } from './AdminQrScannerView';
-import { AdminCatalogManagementView } from './AdminCatalogManagementView';
+const AdminDashboardView = lazy(() => import('./AdminDashboardView').then((m) => ({ default: m.AdminDashboardView })));
+const AdminOrdersView = lazy(() => import('./AdminOrdersView').then((m) => ({ default: m.AdminOrdersView })));
+const AdminClassReportView = lazy(() => import('./AdminClassReportView').then((m) => ({ default: m.AdminClassReportView })));
+const AdminProductionMapView = lazy(() => import('./AdminProductionMapView').then((m) => ({ default: m.AdminProductionMapView })));
+const AdminQrScannerView = lazy(() => import('./AdminQrScannerView').then((m) => ({ default: m.AdminQrScannerView })));
+const AdminCatalogManagementView = lazy(() => import('./AdminCatalogManagementView').then((m) => ({ default: m.AdminCatalogManagementView })));
 
 interface AdminLayoutProps {
   onNavigatePublic: () => void;
@@ -99,14 +98,20 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onNavigatePublic }) =>
         })}
       </div>
 
-      {/* Active Tab View */}
+      {/* Active Tab View — cada módulo é baixado somente quando a aba é aberta. */}
       <div>
-        {activeTab === 'dashboard' && <AdminDashboardView onTabChange={setActiveTab} />}
-        {activeTab === 'orders' && <AdminOrdersView />}
-        {activeTab === 'class-report' && <AdminClassReportView />}
-        {activeTab === 'production-map' && <AdminProductionMapView />}
-        {activeTab === 'scanner' && <AdminQrScannerView />}
-        {activeTab === 'catalog-settings' && <AdminCatalogManagementView />}
+        <Suspense fallback={
+          <div className="min-h-[35vh] flex items-center justify-center">
+            <div className="w-8 h-8 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
+          </div>
+        }>
+          {activeTab === 'dashboard' && <AdminDashboardView onTabChange={setActiveTab} />}
+          {activeTab === 'orders' && <AdminOrdersView />}
+          {activeTab === 'class-report' && <AdminClassReportView />}
+          {activeTab === 'production-map' && <AdminProductionMapView />}
+          {activeTab === 'scanner' && <AdminQrScannerView />}
+          {activeTab === 'catalog-settings' && <AdminCatalogManagementView />}
+        </Suspense>
       </div>
     </div>
   );

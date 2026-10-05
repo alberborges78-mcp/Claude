@@ -272,14 +272,14 @@ export const AdminClassReportView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* View Header & Action Controls (no-print) */}
-      <div className="no-print bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+      <div className="no-print bg-[#0F4D49] p-6 rounded-3xl border border-teal-700 shadow-sm space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 font-['Outfit'] flex items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-black text-white font-['Outfit'] flex items-center gap-2">
               <Users className="w-6 h-6 text-sky-600" />
               Relatório Operacional por Turma
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm font-semibold text-teal-50">
               Listagem completa de pedidos, alunos, personalizações e status operacionais
             </p>
           </div>
@@ -308,7 +308,7 @@ export const AdminClassReportView: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
           {/* Escola */}
           <div className="space-y-1">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <label className="text-xs font-black uppercase tracking-wider text-white">
               Escola
             </label>
             <select
@@ -317,7 +317,7 @@ export const AdminClassReportView: React.FC = () => {
                 setSelectedSchoolId(e.target.value);
               }}
               disabled={loadingSchools}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-none disabled:opacity-50"
+              className="w-full min-h-[44px] px-3 py-2 bg-white border border-teal-200 rounded-xl text-sm font-black text-slate-950 focus:outline-none focus:ring-2 focus:ring-sky-400 disabled:opacity-50"
             >
               {loadingSchools ? (
                 <option>Carregando...</option>
@@ -335,7 +335,7 @@ export const AdminClassReportView: React.FC = () => {
 
           {/* Campanha */}
           <div className="space-y-1">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <label className="text-xs font-black uppercase tracking-wider text-white">
               Campanha
             </label>
             <select
@@ -344,7 +344,7 @@ export const AdminClassReportView: React.FC = () => {
                 setSelectedCampaignId(e.target.value);
               }}
               disabled={loadingCampaigns}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-none disabled:opacity-50"
+              className="w-full min-h-[44px] px-3 py-2 bg-white border border-teal-200 rounded-xl text-sm font-black text-slate-950 focus:outline-none focus:ring-2 focus:ring-sky-400 disabled:opacity-50"
             >
               {loadingCampaigns ? (
                 <option>Carregando...</option>
@@ -362,14 +362,14 @@ export const AdminClassReportView: React.FC = () => {
 
           {/* Turma */}
           <div className="space-y-1">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <label className="text-xs font-black uppercase tracking-wider text-white">
               Turma Selecionada
             </label>
             <select
               value={selectedClassId}
               onChange={(e) => setSelectedClassId(e.target.value)}
               disabled={loadingClasses}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-black text-sky-800 focus:bg-white focus:outline-none disabled:opacity-50"
+              className="w-full min-h-[44px] px-3 py-2 bg-white border border-teal-200 rounded-xl text-sm font-black text-slate-950 focus:outline-none focus:ring-2 focus:ring-sky-400 disabled:opacity-50"
             >
               {loadingClasses ? (
                 <option>Carregando...</option>
@@ -413,7 +413,7 @@ export const AdminClassReportView: React.FC = () => {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
           <div className="space-y-1">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Data Inicial</label>
+            <label className="text-xs font-black uppercase tracking-wider text-white">Data Inicial</label>
             <input
               type="date"
               value={dateFrom}
@@ -422,7 +422,7 @@ export const AdminClassReportView: React.FC = () => {
             />
           </div>
           <div className="space-y-1">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Data Final</label>
+            <label className="text-xs font-black uppercase tracking-wider text-white">Data Final</label>
             <input
               type="date"
               value={dateTo}
@@ -481,20 +481,20 @@ export const AdminClassReportView: React.FC = () => {
         {!isLoading && filteredReport && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-              <span className="text-[10px] font-bold uppercase text-slate-400">Total de Pedidos</span>
-              <p className="text-lg font-black text-slate-900 mt-0.5">{filteredReport.total_orders}</p>
+              <span className="text-xs font-black uppercase text-slate-400">Total de Pedidos</span>
+              <p className="text-2xl font-black text-slate-900 mt-0.5">{filteredReport.total_orders}</p>
             </div>
             <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-              <span className="text-[10px] font-bold uppercase text-slate-400">Total de Camisas</span>
-              <p className="text-lg font-black text-slate-900 mt-0.5">{filteredReport.total_items}</p>
+              <span className="text-xs font-black uppercase text-slate-400">Total de Camisas</span>
+              <p className="text-2xl font-black text-slate-900 mt-0.5">{filteredReport.total_items}</p>
             </div>
             <div className="bg-emerald-50 p-3.5 rounded-2xl border border-emerald-100">
-              <span className="text-[10px] font-bold uppercase text-emerald-600">Pagos</span>
-              <p className="text-lg font-black text-emerald-700 mt-0.5">{filteredReport.paid_items_count}</p>
+              <span className="text-xs font-black uppercase text-emerald-600">Pagos</span>
+              <p className="text-2xl font-black text-emerald-700 mt-0.5">{filteredReport.paid_items_count}</p>
             </div>
             <div className="bg-amber-50 p-3.5 rounded-2xl border border-amber-100">
-              <span className="text-[10px] font-bold uppercase text-amber-600">Pendentes</span>
-              <p className="text-lg font-black text-amber-700 mt-0.5">{filteredReport.unpaid_items_count}</p>
+              <span className="text-xs font-black uppercase text-amber-600">Pendentes</span>
+              <p className="text-2xl font-black text-amber-700 mt-0.5">{filteredReport.unpaid_items_count}</p>
             </div>
           </div>
         )}
@@ -503,16 +503,16 @@ export const AdminClassReportView: React.FC = () => {
         {!isLoading && filteredReport && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="bg-slate-900 p-4 rounded-2xl text-white">
-              <span className="text-[10px] font-bold uppercase text-slate-400">Valor Total</span>
-              <p className="text-xl font-black mt-1">{formatCurrency(filteredReport.total_amount_cents)}</p>
+              <span className="text-xs font-black uppercase text-slate-400">Valor Total</span>
+              <p className="text-2xl font-black mt-1">{formatCurrency(filteredReport.total_amount_cents)}</p>
             </div>
             <div className="bg-emerald-600 p-4 rounded-2xl text-white">
-              <span className="text-[10px] font-bold uppercase text-emerald-200">Recebido</span>
-              <p className="text-xl font-black mt-1">{formatCurrency(filteredReport.paid_amount_cents)}</p>
+              <span className="text-xs font-black uppercase text-emerald-200">Recebido</span>
+              <p className="text-2xl font-black mt-1">{formatCurrency(filteredReport.paid_amount_cents)}</p>
             </div>
             <div className="bg-amber-500 p-4 rounded-2xl text-white">
-              <span className="text-[10px] font-bold uppercase text-amber-200">A Receber</span>
-              <p className="text-xl font-black mt-1">{formatCurrency(filteredReport.unpaid_amount_cents)}</p>
+              <span className="text-xs font-black uppercase text-amber-200">A Receber</span>
+              <p className="text-2xl font-black mt-1">{formatCurrency(filteredReport.unpaid_amount_cents)}</p>
             </div>
           </div>
         )}
@@ -521,24 +521,24 @@ export const AdminClassReportView: React.FC = () => {
         {!isLoading && filteredReport && filteredReport.rows.length > 0 && (
           <div className="overflow-x-auto rounded-2xl border border-slate-200">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200">
+              <thead className="bg-[#166B64] border-b border-teal-500">
                 <tr>
-                  <th className="px-3 py-2.5 font-bold text-slate-600 whitespace-nowrap">Pedido</th>
-                  <th className="px-3 py-2.5 font-bold text-slate-600 whitespace-nowrap">Data</th>
-                  <th className="px-3 py-2.5 font-bold text-slate-600 whitespace-nowrap">Aluno</th>
-                  <th className="px-3 py-2.5 font-bold text-slate-600 whitespace-nowrap">Responsável</th>
-                  <th className="px-3 py-2.5 font-bold text-slate-600 whitespace-nowrap">Tamanho</th>
-                  <th className="px-3 py-2.5 font-bold text-slate-600 whitespace-nowrap">Estampa</th>
-                  <th className="px-3 py-2.5 font-bold text-slate-600 text-center whitespace-nowrap">Qtd</th>
-                  <th className="px-3 py-2.5 font-bold text-slate-600 text-right whitespace-nowrap">Valor</th>
-                  <th className="px-3 py-2.5 font-bold text-slate-600 text-center whitespace-nowrap">Pagamento</th>
-                  <th className="px-3 py-2.5 font-bold text-slate-600 text-center whitespace-nowrap">Entrega</th>
+                  <th className="px-3 py-2.5 font-black text-white whitespace-nowrap">Pedido</th>
+                  <th className="px-3 py-2.5 font-black text-white whitespace-nowrap">Data</th>
+                  <th className="px-3 py-2.5 font-black text-white whitespace-nowrap">Aluno</th>
+                  <th className="px-3 py-2.5 font-black text-white whitespace-nowrap">Responsável</th>
+                  <th className="px-3 py-2.5 font-black text-white whitespace-nowrap">Tamanho</th>
+                  <th className="px-3 py-2.5 font-black text-white whitespace-nowrap">Estampa</th>
+                  <th className="px-3 py-2.5 font-black text-white text-center whitespace-nowrap">Qtd</th>
+                  <th className="px-3 py-2.5 font-black text-white text-right whitespace-nowrap">Valor</th>
+                  <th className="px-3 py-2.5 font-black text-white text-center whitespace-nowrap">Pagamento</th>
+                  <th className="px-3 py-2.5 font-black text-white text-center whitespace-nowrap">Entrega</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredReport.rows.map((row, idx) => (
                   <tr key={`${row.order_id}-${idx}`} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-3 py-2 font-mono font-bold text-sky-700 whitespace-nowrap">{row.order_number}</td>
+                    <td className="px-3 py-2 font-mono font-black text-sky-700 whitespace-nowrap">{row.order_number}</td>
                     <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{formatDateTime(row.created_at)}</td>
                     <td className="px-3 py-2 font-bold text-slate-800">{row.student_name}</td>
                     <td className="px-3 py-2 text-slate-600">{row.customer_name}</td>
