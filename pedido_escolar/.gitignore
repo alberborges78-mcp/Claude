@@ -36,3 +36,6 @@ tmp_inspect*.txt
 $tmpFile
 $tmpPath
 supabase/remote_public_schema.sql
+
+# Local restore points (large, intentionally kept off Git)
+backups/
