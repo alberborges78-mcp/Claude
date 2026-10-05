@@ -251,18 +251,41 @@
 .seven-admin .text-slate-600,
 .seven-admin .text-slate-500,
 .seven-admin .text-slate-400 {
-  color: #CCFBF1 !important;
+  color: #FFFFFF !important;
 }
+
+/* Regra de contraste do ADMIN: conteúdo azul/ciano/teal sobre superfícies
+   operacionais escuras deve permanecer branco. Inputs são tratados abaixo. */
+.seven-admin :is(
+  .text-sky-300, .text-sky-400, .text-sky-500, .text-sky-600, .text-sky-700, .text-sky-800, .text-sky-900, .text-sky-950,
+  .text-blue-300, .text-blue-400, .text-blue-500, .text-blue-600, .text-blue-700, .text-blue-800, .text-blue-900, .text-blue-950,
+  .text-cyan-300, .text-cyan-400, .text-cyan-500, .text-cyan-600, .text-cyan-700, .text-cyan-800, .text-cyan-900, .text-cyan-950,
+  .text-teal-50, .text-teal-100, .text-teal-200, .text-teal-300, .text-teal-400, .text-teal-500, .text-teal-600, .text-teal-700, .text-teal-800, .text-teal-900, .text-teal-950
+):not(input):not(select):not(textarea) {
+  color: #FFFFFF !important;
+}
+
 .seven-admin input,
 .seven-admin select,
 .seven-admin textarea {
-  background-color: #F8FAFC !important;
+  background-color: #FFFFFF !important;
   color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
+  opacity: 1 !important;
   border-color: #99F6E4 !important;
 }
 .seven-admin input::placeholder,
 .seven-admin textarea::placeholder {
-  color: #64748B !important;
+  color: #475569 !important;
+  -webkit-text-fill-color: #475569 !important;
+  opacity: 1 !important;
+}
+.seven-admin input:disabled,
+.seven-admin select:disabled,
+.seven-admin textarea:disabled {
+  color: #334155 !important;
+  -webkit-text-fill-color: #334155 !important;
+  opacity: .8 !important;
 }
 .seven-admin table thead {
   background-color: #083B38 !important;

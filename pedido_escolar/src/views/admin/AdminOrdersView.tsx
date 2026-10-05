@@ -241,14 +241,14 @@ export const AdminOrdersView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header with Search & Filters */}
-      <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+      <div className="bg-[#0F4D49] p-4 sm:p-6 rounded-3xl border border-teal-700 shadow-sm space-y-4 text-white">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 font-['Outfit'] flex items-center gap-2">
-              <Package className="w-6 h-6 text-sky-600" />
+            <h1 className="text-xl sm:text-2xl font-black text-white font-['Outfit'] flex items-center gap-2">
+              <Package className="w-6 h-6 text-sky-400" />
               Gestão de Pedidos
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm font-semibold text-teal-50">
               {isLoading ? 'Carregando...' : `Total de ${filteredOrders.length} pedidos encontrados`}
             </p>
           </div>
@@ -262,18 +262,18 @@ export const AdminOrdersView: React.FC = () => {
             placeholder="Pesquisar por número do pedido, responsável, aluno ou WhatsApp..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+            className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-white border border-teal-200 rounded-xl text-sm font-bold text-slate-950 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400"
           />
         </div>
 
         {/* Filter Dropdowns Row */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
           <div>
-            <label className="text-[10px] font-bold uppercase text-slate-500">Pagamento</label>
+            <label className="text-xs font-black uppercase text-white">Pagamento</label>
             <select
               value={paymentFilter}
               onChange={(e) => setPaymentFilter(e.target.value as any)}
-              className="w-full mt-1 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800"
+              className="w-full min-h-[44px] mt-1 px-3 py-2 bg-white border border-teal-200 rounded-xl text-sm font-black text-slate-950 focus:outline-none focus:ring-2 focus:ring-sky-400"
             >
               <option value="ALL">Todos os Pagamentos</option>
               <option value="PAGO">Pago</option>
@@ -282,11 +282,11 @@ export const AdminOrdersView: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="text-[10px] font-bold uppercase text-slate-500">Produção</label>
+            <label className="text-xs font-black uppercase text-white">Produção</label>
             <select
               value={productionFilter}
               onChange={(e) => setProductionFilter(e.target.value as any)}
-              className="w-full mt-1 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800"
+              className="w-full min-h-[44px] mt-1 px-3 py-2 bg-white border border-teal-200 rounded-xl text-sm font-black text-slate-950 focus:outline-none focus:ring-2 focus:ring-sky-400"
             >
               <option value="ALL">Todos os Status de Produção</option>
               <option value="PENDENTE">Pendente</option>
@@ -295,11 +295,11 @@ export const AdminOrdersView: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="text-[10px] font-bold uppercase text-slate-500">Entrega</label>
+            <label className="text-xs font-black uppercase text-white">Entrega</label>
             <select
               value={deliveryFilter}
               onChange={(e) => setDeliveryFilter(e.target.value as any)}
-              className="w-full mt-1 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800"
+              className="w-full min-h-[44px] mt-1 px-3 py-2 bg-white border border-teal-200 rounded-xl text-sm font-black text-slate-950 focus:outline-none focus:ring-2 focus:ring-sky-400"
             >
               <option value="ALL">Todos os Status de Entrega</option>
               <option value="AGUARDANDO_RETIRADA">Aguardando Retirada</option>
@@ -640,9 +640,9 @@ export const AdminOrdersView: React.FC = () => {
 
       {/* Print Configuration Modal */}
       {showPrintModal && (
-        <div className="fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="sticky top-0 bg-white px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 z-10 shrink-0">
+        <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto">
+          <div className="bg-[#0F4D49] text-white rounded-2xl sm:rounded-3xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] my-auto border border-teal-700">
+            <div className="sticky top-0 bg-[#0F4D49] px-3 sm:px-6 py-3 sm:py-4 border-b border-teal-700 flex items-center justify-between gap-2 z-10 shrink-0">
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setShowPrintModal(false)}
@@ -653,33 +653,33 @@ export const AdminOrdersView: React.FC = () => {
                   <ChevronLeft className="w-5 h-5" />
                 </button>
                 <div>
-                  <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider block">
+                  <span className="text-[10px] font-black text-sky-300 uppercase tracking-wider block">
                     IMPRESSÃO EM LOTE
                   </span>
-                  <h3 className="text-base sm:text-lg font-black text-slate-900 leading-tight">
+                  <h3 className="text-base sm:text-lg font-black text-white leading-tight">
                     Configurar Etiquetas
                   </h3>
                 </div>
               </div>
               <button
                 onClick={() => setShowPrintModal(false)}
-                className="hidden sm:inline-flex w-10 h-10 items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all"
+                className="inline-flex w-10 h-10 items-center justify-center rounded-lg text-white hover:bg-teal-700 transition-all shrink-0"
                 aria-label="Fechar modal"
                 type="button"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-6 space-y-6">
+            <div className="p-4 sm:p-6 space-y-5 overflow-y-auto">
               <div className="text-center">
-                <p className="text-3xl font-black text-sky-600">
+                <p className="text-3xl font-black text-white">
                   {printTarget === 'selected' ? selectedOrderIds.size : printTarget === 'all' ? filteredOrders.length : 1}
                 </p>
-                <p className="text-xs text-slate-500 uppercase tracking-wider font-bold">Etiquetas a imprimir</p>
+                <p className="text-xs text-teal-50 uppercase tracking-wider font-black">Etiquetas a imprimir</p>
               </div>
 
               <div className="space-y-3">
-                <label className="text-xs font-bold text-slate-700 uppercase">Formato</label>
+                <label className="text-xs font-black text-white uppercase">Formato</label>
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     onClick={() => setPrintMode('a4')}
