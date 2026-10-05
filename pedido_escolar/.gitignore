@@ -28,3 +28,11 @@ dist-ssr
 
 .vercel
 .env*
+
+# Generated test and local diagnostic artifacts
+playwright-report/
+test-results/
+tmp_inspect*.txt
+$tmpFile
+$tmpPath
+supabase/remote_public_schema.sql
