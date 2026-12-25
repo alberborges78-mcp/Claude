@@ -1,0 +1,15 @@
+{"round":1,"n":50,"resends":0,"group":50,"ms":120,"perSec":415.7,"p50":120,"p95":120,"p99":120,"errors":0,"dup":0,"cpuMs":109,"rssMB":69,"panelMs":1.6,"sales":10,"audit":452}
+{"round":1,"n":100,"resends":0,"group":50,"ms":202,"perSec":494.1,"p50":153,"p95":202,"p99":202,"errors":0,"dup":0,"cpuMs":218,"rssMB":75,"panelMs":2.3,"sales":20,"audit":902}
+{"round":1,"n":250,"resends":0,"group":50,"ms":536,"perSec":466.8,"p50":424,"p95":536,"p99":536,"errors":0,"dup":0,"cpuMs":577,"rssMB":87,"panelMs":6.5,"sales":50,"audit":2252}
+{"round":1,"n":500,"resends":0,"group":50,"ms":1190,"perSec":420,"p50":837,"p95":1190,"p99":1190,"errors":0,"dup":0,"cpuMs":1157,"rssMB":114,"panelMs":10.7,"sales":100,"audit":4502}
+{"round":1,"n":500,"resends":100,"group":50,"ms":1303,"perSec":383.8,"p50":967,"p95":1303,"p99":1303,"errors":0,"dup":0,"cpuMs":1202,"rssMB":117,"panelMs":11.7,"sales":100,"audit":4702}
+{"round":2,"n":50,"resends":0,"group":50,"ms":106,"perSec":473.7,"p50":106,"p95":106,"p99":106,"errors":0,"dup":0,"cpuMs":94,"rssMB":117,"panelMs":1.3,"sales":10,"audit":452}
+{"round":2,"n":100,"resends":0,"group":50,"ms":211,"perSec":474.1,"p50":160,"p95":211,"p99":211,"errors":0,"dup":0,"cpuMs":203,"rssMB":117,"panelMs":2.8,"sales":20,"audit":902}
+{"round":2,"n":250,"resends":0,"group":50,"ms":526,"perSec":475.1,"p50":423,"p95":526,"p99":526,"errors":0,"dup":0,"cpuMs":485,"rssMB":120,"panelMs":5.5,"sales":50,"audit":2252}
+{"round":2,"n":500,"resends":0,"group":50,"ms":1273,"perSec":392.8,"p50":926,"p95":1273,"p99":1273,"errors":0,"dup":0,"cpuMs":1172,"rssMB":148,"panelMs":12.3,"sales":100,"audit":4502}
+{"round":2,"n":500,"resends":100,"group":50,"ms":1380,"perSec":362.2,"p50":1007,"p95":1380,"p99":1380,"errors":0,"dup":0,"cpuMs":1344,"rssMB":150,"panelMs":12.3,"sales":100,"audit":4702}
+{"round":3,"n":50,"resends":0,"group":50,"ms":104,"perSec":482.9,"p50":104,"p95":104,"p99":104,"errors":0,"dup":0,"cpuMs":94,"rssMB":150,"panelMs":1.5,"sales":10,"audit":452}
+{"round":3,"n":100,"resends":0,"group":50,"ms":196,"perSec":510.5,"p50":153,"p95":196,"p99":196,"errors":0,"dup":0,"cpuMs":172,"rssMB":149,"panelMs":2.4,"sales":20,"audit":902}
+{"round":3,"n":250,"resends":0,"group":50,"ms":578,"perSec":432.6,"p50":465,"p95":578,"p99":578,"errors":0,"dup":0,"cpuMs":500,"rssMB":150,"panelMs":6.3,"sales":50,"audit":2252}
+{"round":3,"n":500,"resends":0,"group":50,"ms":1143,"perSec":437.4,"p50":792,"p95":1143,"p99":1143,"errors":0,"dup":0,"cpuMs":1157,"rssMB":153,"panelMs":15.6,"sales":100,"audit":4502}
+{"round":3,"n":500,"resends":100,"group":50,"ms":1259,"perSec":397.2,"p50":895,"p95":1259,"p99":1259,"errors":0,"dup":0,"cpuMs":1172,"rssMB":165,"panelMs":14.2,"sales":100,"audit":4702}

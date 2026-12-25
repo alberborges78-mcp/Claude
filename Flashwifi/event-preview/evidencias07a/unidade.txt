@@ -1,0 +1,22 @@
+✔ Envio normal (63.8806ms)
+✔ Envio duplicate (11.0972ms)
+✔ Envio fail (9.8049ms)
+✔ Envio offline (9.552ms)
+✔ Envio uncertain (13.1018ms)
+✔ Bloqueio da resposta tardia · pause (12.0774ms)
+✔ Bloqueio da resposta tardia · end (10.0981ms)
+✔ Bloqueio da resposta tardia · correct (8.0951ms)
+✔ Bloqueio da resposta tardia · expiry (9.0903ms)
+✔ Bloqueio da resposta tardia · offline (10.2643ms)
+✔ Bloqueio da resposta tardia · terms (8.3219ms)
+✔ Bloqueio da resposta tardia · attempt (8.2519ms)
+✔ Bloqueio da resposta tardia · supersede (11.8662ms)
+✔ Deduplicação limitada, expiração e recusa em saturação (0.7685ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 872.4329

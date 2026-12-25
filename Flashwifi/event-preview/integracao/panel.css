@@ -1,0 +1,9 @@
+#contactFilters .tools,#contactRows .tools{margin-top:12px;flex-wrap:wrap}
+#contactRows td,dialog p{overflow-wrap:anywhere}
+#contactRows{overflow:auto}
+#editor summary{cursor:pointer}
+#editor details{margin-top:14px}
+#editor .tools{flex-wrap:wrap}
+#editor #slides article{min-width:0}
+#editor .tools button{white-space:normal}
+@media(max-width:600px){#contactFilters .fields{grid-template-columns:1fr}#contactRows .tools{justify-content:flex-start}#contactRows td{min-width:0}}

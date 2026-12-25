@@ -1,0 +1,38 @@
+## Revisão pré-bancada concluída
+
+**Parecer técnico: ativação bloqueada até o cumprimento das pendências.**
+
+[Consultar APROVACAO_TECNICA_PRE_BANCADA_EVENTOS.md](./APROVACAO_TECNICA_PRE_BANCADA_EVENTOS.md)
+
+| Verificação | Resultado |
+|---|---|
+| Compatibilidade dos bindings locais | Aprovada |
+| SQL idempotente e preservação de estado | Aprovado localmente |
+| Exclusividade Pago/Eventos | Confirmada nos fluxos testados |
+| Proteção administrativa e origem | Testes aprovados |
+| Histórico de transições | Ausente |
+| Host público de Eventos | Bloqueado na configuração atual |
+| EVENT_SHARED_EDGE | Permanece `false` |
+| Isolamento integral de produção | Pendente |
+| Consumidor RouterOS único | Pendente de comprovação |
+| Compatibilidade com firmware | Pendente de parser alvo |
+
+Identifiquei também que iniciar a troca com o compartilhamento desligado pode deixar o sistema em drenagem, impedindo novas admissões.
+
+### Testes
+
+- Node: **134/134**
+- Python: **2/2**
+- Total: **136/136 aprovados**
+- Dois novos testes focados em reaplicação do SQL e proteção de origem.
+- `git diff --check -- .` retornou código zero. O projeto está sem rastreamento no Git superior, limitando a cobertura desse comando.
+
+### Documentação atualizada
+
+- [Relatório técnico](./RELATORIO_CODEX_FLASHWIFI_EVENTOS.md)
+- [Runbook de homologação](./RUNBOOK_HOMOLOGACAO_BANCADA_EVENTOS.md)
+- [Checkpoint](./IMPLEMENTACAO_CHECKPOINT_20261221.md)
+
+**Próxima autorização necessária:** exclusivamente para conferir e aplicar o esquema no D1 Pago HML `flashwifi-db-preview`, conforme procedimento e rollback documentados no parecer.
+
+Nenhum banco remoto foi alterado. Nenhum deploy, acesso a equipamentos, alteração de agenda, leitura de secrets, cobrança ou envio real foi realizado. O comportamento de produção permanece intacto.

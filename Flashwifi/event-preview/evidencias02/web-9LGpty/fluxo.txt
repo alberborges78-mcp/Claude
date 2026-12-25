@@ -1,0 +1,5 @@
+A/B ativos, agendamento, prévia, ordem, vídeo e imagens por evento
+Participantes atualizados em 897 ms
+Retirada, número repetido, recusa, logo, substituição, banner padrão, pausa e encerramento isolado
+Reinício preservou UUIDs, mídias, auditória, contatos, valores e contrato idêntico byte a byte
+PASS integração e console

@@ -1,0 +1,266 @@
+✔ meia-noite, fuso, limites e datas (35.8959ms)
+✔ conflitos, início manual, preservação, pausa, retomada e revogação isolada (453.286ms)
+✔ ativação e encerramento automáticos, duplicação e cancelamento (323.9134ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 823.6486
+✔ CPF e CNPJ tradicionais (2.7292ms)
+✔ centavos, pacote, acréscimos, desconto percentual e desconto fixo (2.4003ms)
+✔ vencimentos em meses curtos, entrada, resto e saldo exato (4.3236ms)
+✔ parciais, duplicidade, atraso, quitação e cancelamento financeiro separado (32.0721ms)
+✔ extenso, sequência anual e CSV (1.4023ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 55.6802
+✔ estados, inclusive o último dia do vencimento em Belém (30.9667ms)
+✔ diferença, correção e proteção de valores (0.7921ms)
+✔ cancelados preservam recebido e não aumentam a dívida (2.074ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 45.0086
+✔ webhook sem id externo confirma somente o valor pago e enfileira uma vez (52.2936ms)
+✔ acesso expirado não aparece ativo e o comprovante continua disponível (6.163ms)
+✔ a janela de compra não é reiniciada para o mesmo aparelho ao recarregar o portal (7.1091ms)
+✔ ACK repetido mantém o vencimento reportado pelo roteador (9.0533ms)
+✔ criação do Pix usa preço do servidor e a mesma cobrança em uma retomada (11.8415ms)
+✔ webhook sem assinatura válida não consulta o Mercado Pago (5.9992ms)
+✔ reconciliação confirma Pix sem webhook e mantém uma única tarefa se o webhook chegar depois (10.4122ms)
+✔ consulta concorrente ou repetida não chama o provedor dentro do intervalo (6.2633ms)
+✔ pedido divergente e indisponibilidade do provedor preservam o pagamento pendente (7.8711ms)
+✔ admin protects the editor and updates the public plan without rewriting an existing order (18.9558ms)
+✔ envia APRO somente ao aparelho configurado no Worker de homologação (27.2977ms)
+✔ a sessão nova do iPhone de bancada reabre o checkout antes do intervalo normal (8.0245ms)
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 1, failures: 0 }
+pix_reconciliation_scheduled { candidates: 0, confirmed: 0, failures: 0 }
+✔ conciliação agendada confirma o Pix e enfileira uma vez sem chamada do portal (7.62ms)
+✔ BB cria Pix de 300 segundos e retoma o mesmo txid sem ampliar o prazo (10.5786ms)
+✔ BB recupera cobrança após perda da resposta sem criar uma segunda cobrança (8.6161ms)
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 1, failures: 0 }
+pix_reconciliation_scheduled { candidates: 0, confirmed: 0, failures: 0 }
+✔ BB confirma pelo banco somente txid, chave e valor correspondentes e enfileira uma vez (20.783ms)
+✔ BB exige ambiente explícito e certificado antes de reservar uma cobrança (5.4166ms)
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+✔ BB não consulta referências sandbox usando ambiente de produção (10.0984ms)
+✔ BB não recria cobrança quando pedidos iguais são recebidos ao mesmo tempo (7.9781ms)
+✔ BB não cria Pix depois de encerrar o prazo de um pedido sem cobrança no banco (8.4589ms)
+✔ BB não usa Mercado Pago para criar cobrança antiga sem vínculo ao trocar o provedor (4.8812ms)
+pix_reconciliation_scheduled { candidates: 1, confirmed: 1, failures: 0 }
+✔ BB aceita UUID em maiúsculas usando o mesmo txid canônico (8.0163ms)
+✔ BB rejeita cobrança recuperada com prazo diferente de 300 segundos (7.6198ms)
+pix_reconciliation_scheduled { candidates: 1, confirmed: 1, failures: 0 }
+✔ BB trata UUIDs com caixas diferentes como um único pedido entre aparelhos (8.6483ms)
+✔ BB recusa redirecionamento do OAuth sem confirmar pagamento (6.2704ms)
+✔ BB recusa redirecionamento da API Pix sem liberar acesso (6.5404ms)
+✔ BB relay creates and resumes the same txid without direct certificate or credentials (7.5182ms)
+✔ BB relay rejects missing secret, arbitrary hosts and production before reservation (25.6632ms)
+✔ BB relay failure never falls back or confirms payment (6.7374ms)
+pix_reconciliation_scheduled { candidates: 1, confirmed: 1, failures: 0 }
+pix_reconciliation_scheduled { candidates: 0, confirmed: 0, failures: 0 }
+✔ BB relay confirms a bank payment and enqueues exactly once (7.8372ms)
+✔ legacy Mercado Pago creation failure keeps the documented 502 response (6.2432ms)
+✔ production delegates only the bank token and app key to the isolated relay (6.8482ms)
+✔ BB sem recebimento libera outro checkout apos vencer e mantem historico (13.1017ms)
+pix_reconciliation_scheduled { candidates: 5, confirmed: 1, failures: 0 }
+✔ cron prioriza Pix atual pago quando existem cinco cobran?as antigas sem consulta (12.0146ms)
+✔ checkout email is recorded once and the CSV is private and filterable (12.4646ms)
+✔ dashboard protege telemetria, calcula deltas e ignora reinício da RB (10.1244ms)
+✔ dashboard soma Pix confirmados e protege a exportação (7.8266ms)
+✔ acesso manual exige administrador, confirma pela RB, encerra e libera prioridade ao Pix (16.3349ms)
+✔ cancelamento administrativo de acesso pendente não chega ao roteador (5.7092ms)
+✔ Visão geral salva nome do ativo com autenticação e preserva a telemetria (12.7908ms)
+✔ carrossel: autenticacao, publicacao atomica, capa e intervalo de video (13.8512ms)
+✔ host institucional Flash Wi-Fi entrega a LP na raiz e mantém assets relativos (6.5892ms)
+✔ host institucional Flash Wi-Fi não expõe rotas administrativas ou APIs (4.9857ms)
+✔ host do captive portal mantém a raiz operacional sem rewrite institucional (5.5441ms)
+ℹ tests 44
+ℹ suites 0
+ℹ pass 44
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 516.1978
+worker.test.mjs exit 0
+✔ unauthorized callers cannot initiate bank calls (28.0693ms)
+✔ sandbox creates a fixed 300 second charge through authenticated TLS (4.8688ms)
+✔ GET preserves the txid and never sends a creation body (1.4046ms)
+✔ rejects invalid contract {"method":"DELETE","txid":"FW123e4567e89b42d3a456426614174000","amount":"1.00"} (0.9389ms)
+✔ rejects invalid contract {"method":"PUT","txid":"bad","amount":"1.00"} (1.089ms)
+✔ rejects invalid contract {"method":"PUT","txid":"FW123e4567e89b12d3a456426614174000","amount":"1.00"} (0.8994ms)
+✔ rejects invalid contract {"method":"PUT","txid":"FW123e4567e89b42d3a456426614174000","amount":"0.00"} (0.7652ms)
+✔ rejects invalid contract {"method":"PUT","txid":"FW123e4567e89b42d3a456426614174000","amount":"-1.00"} (0.5914ms)
+✔ rejects invalid contract {"method":"PUT","txid":"FW123e4567e89b42d3a456426614174000","amount":"1e3"} (1.9114ms)
+✔ rejects invalid contract {"method":"PUT","txid":"FW123e4567e89b42d3a456426614174000","amount":"1.001"} (0.9103ms)
+✔ rejects invalid contract {"method":"PUT","txid":"FW123e4567e89b42d3a456426614174000","amount":"1.00","url":"https://evil.invalid"} (0.6949ms)
+✔ rejects invalid contract {"method":"PUT","txid":"FW123e4567e89b42d3a456426614174000","amount":"100000000.00"} (0.4921ms)
+✔ rejects oversized bodies before bank calls (0.6899ms)
+✔ refuses production and incomplete configuration (0.9519ms)
+✔ upstream redirects are rejected and do not become relay redirects (0.661ms)
+✔ bank 404 remains a 404 for Worker recovery by txid (0.7451ms)
+✔ network failures do not expose secrets or exception messages (1.4778ms)
+✔ non JSON bank response is rejected (0.7443ms)
+✔ bank rejection is diagnosable without exposing configured secrets (1.485ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 62.8001
+webhook-relay/relay.test.mjs exit 0
+Portal exibe QR local e comprovante de 5 minutos a partir das respostas da API.
+portal.test.cjs exit 0
+Valor por acesso R$ 10.00 => 28 acessos
+Valor por acesso R$ 5.00 => 56 acessos
+PASS: live input and target-cent calculation are present
+testar-calculo-acessos.mjs exit 0
+✔ isolamento, UTC, fuso e agenda idempotente (48.8999ms)
+✔ identidade, consentimento opcional, retirada e dados de auditoria (20.0708ms)
+✔ erros, cinco tentativas, expiração exata e vínculo (9.5711ms)
+✔ reenvio e limites separados por número e aparelho (7.397ms)
+✔ provedor fora e entrega incerta não liberam (4.6196ms)
+✔ confirmações concorrentes e repetição (6.0858ms)
+✔ reinício, token antigo, ACK perdido, falha temporária e repetição (8.5393ms)
+✔ observação física simulada separada, encerramento antecipado (10.5993ms)
+✔ prazo absoluto sem consumidor e descarte de reserva (11.3564ms)
+✔ preserva paid e prioriza revogação (8.7665ms)
+✔ preserva manual e prioriza revogação (7.8337ms)
+✔ janela proposta limitada ao fim sem concessão (3.549ms)
+✔ troca de IP invalida contexto antes da confirmação e antes da execução (7.5176ms)
+✔ falha persistente termina em revisão e limpeza (6.5666ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 175.5206
+event-lab/lab.test.mjs exit 0
+{"n":50,"resends":0,"size":10,"lanes":2,"ms":52.4,"perSec":953.4,"sent":[14.9,22.3,22.9],"ack":[14.7,15.9,16.1],"errors":0,"duplicates":0}
+{"n":100,"resends":0,"size":10,"lanes":2,"ms":129.6,"perSec":771.3,"sent":[18.5,46.6,48.8],"ack":[36.6,38.3,38.7],"errors":0,"duplicates":0}
+{"n":250,"resends":0,"size":10,"lanes":2,"ms":328.4,"perSec":761.4,"sent":[51.3,109.1,115.7],"ack":[113.8,133,135.6],"errors":0,"duplicates":0}
+{"n":500,"resends":0,"size":10,"lanes":2,"ms":890.6,"perSec":561.4,"sent":[135,261.9,271.2],"ack":[309.4,439.9,449],"errors":0,"duplicates":0}
+{"n":500,"resends":100,"size":10,"lanes":2,"ms":889.3,"perSec":562.2,"sent":[149.5,275.2,294],"ack":[314.4,396.4,405],"errors":0,"duplicates":0}
+{"n":500,"resends":0,"size":1,"lanes":1,"ms":3058.1,"perSec":163.5,"sent":[126.5,247.2,256.1],"ack":[1502.6,2532.6,2617.4],"errors":0,"duplicates":0}
+{"n":500,"resends":0,"size":10,"lanes":1,"ms":643,"perSec":777.5,"sent":[90.8,184.9,192.2],"ack":[231.6,314.3,321.9],"errors":0,"duplicates":0}
+event-lab/load.mjs exit 0
+Limpeza Hotspot: HTTP 400 em /rest/ip/hotspot/user/*1
+python exit 0
+bb_payment_failed {
+  reason: 'transport_or_response_error',
+  name: 'TypeError',
+  detail: 'network unavailable'
+}
+bb_payment_failed {
+  reason: 'bb_charge_http_404',
+  name: 'Error',
+  detail: 'bb_charge_http_404'
+}
+bb_payment_failed {
+  reason: 'bb_oauth_http_302',
+  name: 'Error',
+  detail: 'bb_oauth_http_302'
+}
+bb_payment_failed {
+  reason: 'bb_charge_http_302',
+  name: 'Error',
+  detail: 'bb_charge_http_302'
+}
+bb_payment_failed {
+  reason: 'bb_charge_http_502',
+  name: 'Error',
+  detail: 'bb_charge_http_502'
+}
+mercadopago_order_creation_failed { status: 400, codes: [ 'provider_failure' ] }
+bb_payment_failed {
+  reason: 'bb_charge_http_502',
+  name: 'Error',
+  detail: 'bb_charge_http_502'
+}
+bb_relay_upstream_failed
+bb_relay_upstream_failed
+C:\Python314\Lib\tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 400: 'bad'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+OK
+Participantes + auditoria 321
+contrato 4 A4 17485
+aditivo 4 A4 17679
+termo 1 A4 3787
+[] http://127.0.0.1:4250/#caixa b'o\tInstituto Arco\t?\tA definir\tR$ 0,00\t?\tA definir\t\n\n03/12/2026\tFeira do Livro\tGrupo Mangue\t?\tA definir\tR$ 0,00\t?\tA definir\t\n\n02/12/2026\tFestival de Inverno\tEst?dio Sol\t?\tA definir\tR$ 0,00\t?\tA definir\t\n\n01/12/2026\tEncontro Cultural\tHorizonte Produ??es\t?\tA definir\tR$ 0,00\t?\tA definir\t\n\n30/11/2026\tSemana de Design\tInstituto Arco\t?\tA definir\tR$ 0,00\t?\tA definir\t\n\n29/11/2026\tFesta das Flores\tGrupo Mangue\t?\tA definir\tR$ 0,00\t?\tA definir\t\n20 registros ? P?gina 1 de 2\nAnterior\nPr?xima'
+Traceback (most recent call last):
+  File "C:\Users\Alecrim\Claude\Flashwifi\event-preview\contracts\browser04.py", line 124, in <module>
+    expect(l('#summary')).to_contain_text('6.000,00')
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\Alecrim\AppData\Roaming\Python\Python314\site-packages\playwright\sync_api\_generated.py", line 14961, in to_contain_text
+    self._sync(
+    ~~~~~~~~~~^
+        self._impl_obj.to_contain_text(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        )
+        ^
+    )
+    ^
+  File "C:\Users\Alecrim\AppData\Roaming\Python\Python314\site-packages\playwright\_impl\_sync_base.py", line 111, in _sync
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "C:\Users\Alecrim\AppData\Roaming\Python\Python314\site-packages\playwright\_impl\_assertions.py", line 303, in to_contain_text
+    await self._expect_impl(
+    ...<9 lines>...
+    )
+  File "C:\Users\Alecrim\AppData\Roaming\Python\Python314\site-packages\playwright\_impl\_assertions.py", line 128, in _expect_impl
+    _record_soft_or_raise(
+    ~~~~~~~~~~~~~~~~~~~~~^
+        AssertionError(
+        ^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        self._is_soft,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\Alecrim\AppData\Roaming\Python\Python314\site-packages\playwright\_impl\_assertions.py", line 60, in _record_soft_or_raise
+    raise error
+AssertionError: Locator expected to contain text '6.000,00'
+Actual value: Total contratadoR$ 4.500,00Total recebidoR$ 1.100,00Eventos válidos · R$ 1.000,00Adiantamentos de rascunhos · R$ 0,00Cancelados · R$ 100,00Total a receberR$ 3.500,00Rascunhos e cancelados ficam fora do contratado e do saldo. 
+Call log:
+  - Expect "to_contain_text" locator("#summary") with timeout 4500ms
+  - waiting for locator("#summary")
+    13 × locator resolved to <div id="summary">…</div>
+       - unexpected value "Total contratadoR$ 4.500,00Total recebidoR$ 1.100,00Eventos válidos · R$ 1.000,00Adiantamentos de rascunhos · R$ 0,00Cancelados · R$ 100,00Total a receberR$ 3.500,00Rascunhos e cancelados ficam fora do contratado e do saldo."
+
+Aria snapshot:
+- article: Total contratado R$ 4.500,00
+- article: Total recebido R$ 1.100,00 Eventos válidos · R$ 1.000,00 Adiantamentos de rascunhos · R$ 0,00 Cancelados · R$ 100,00
+- article: Total a receber R$ 3.500,00
+- text: Rascunhos e cancelados ficam fora do contratado e do saldo.

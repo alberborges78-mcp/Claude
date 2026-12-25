@@ -1,0 +1,9 @@
+Iniciando chromium (limite de 60 segundos)...
+chromium iniciado em 1.79 s.
+Abrindo atalho local...
+Autenticando...
+Verificando caixa
+Conferido na mesma aba: Relatório de recebimentos
+Verificando contratos
+Conferido na mesma aba: Contratos
+Sessão preservada após recarga.

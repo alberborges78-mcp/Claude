@@ -1,0 +1,9 @@
+Iniciando edge (limite de 60 segundos)...
+edge iniciado em 9.39 s.
+Abrindo atalho local...
+Autenticando...
+Verificando caixa
+Conferido na mesma aba: Relatório de recebimentos
+Verificando contratos
+Conferido na mesma aba: Contratos
+Sessão preservada após recarga.

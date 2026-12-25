@@ -1,0 +1,12 @@
+base 169daba7541ea95f6c5488101214052e8c105d8d90dfc78cfac63e328a38de98 8 8 True Agendado 2026-12-19T18:00:00-03:00 2026-12-19T23:59:00-03:00 {'total': 150000, 'received': 50000, 'method': 'Pix', 'due': '2026-12-18', 'free': False}
+vinculos 1 1 audit [('saved', '2026-12-13T10:33:43-03:00')]
+change 2026-12-13T10:33:43.167000-03:00 50000 True True True False ['pages', 'images', 'bytes', 'hash', 'kind', 'date', 'version']
+Recibo REC-2026-0001 2026-12-13 3255 True True True 37cd5bf8df05
+contract Emitido 1 0 0 ['id', 'draft', 'status', 'number', 'versions', 'payments', 'terms', 'log', 'voided', 'signatureProvider']
+version True True True 150000 True 2026-12-19T18:00 2026-12-19T23:59
+Contrato V1 2026-12-13 17443 True True True 94799c6e07de
+people online 0
+Recibo nome e bytes OK
+Contrato nome e bytes OK
+relatorio OK 0
+SHA final OK

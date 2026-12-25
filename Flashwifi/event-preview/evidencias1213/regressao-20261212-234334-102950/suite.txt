@@ -1,0 +1,51 @@
+✔ meia-noite, fuso, limites e datas (38.828ms)
+✔ conflitos, início manual, preservação, pausa, retomada e revogação isolada (357.1133ms)
+✔ ativação e encerramento automáticos, duplicação e cancelamento (321.3244ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 728.3982
+✔ CPF e CNPJ tradicionais (1.9179ms)
+✔ centavos, pacote, acréscimos, desconto percentual e desconto fixo (1.1131ms)
+✔ vencimentos em meses curtos, entrada, resto e saldo exato (5.0611ms)
+✔ parciais, duplicidade, atraso, quitação e cancelamento financeiro separado (29.3577ms)
+✔ extenso, sequência anual e CSV (1.2094ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 48.3668
+✔ estados, inclusive o último dia do vencimento em Belém (30.1565ms)
+✔ diferença, correção e proteção de valores (0.8045ms)
+✔ cancelados preservam recebido e não aumentam a dívida (1.8502ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 42.9302
+Participantes + auditoria 321
+contrato 4 A4 17485
+aditivo 4 A4 17679
+termo 1 A4 3787
+recibo 1 A4 3187
+quitacao 1 A4 3205
+contrato-pf 4 A4 17517
+PASS interfaces, documentos, caixa, regress�es e cinco dimens�es
+PASS imagens, atalho de exemplo, concorrencia, edicao simulada, 20 eventos, filtros e ressalvas
+PASS reinicio servidor http://127.0.0.1:4251 UUID, contrato, recibo, edicao, correcao e auditoria
+PASS contrato, recebimento e recibo anteriores; mesmo nome com UUID diferente ficou pendente
+Traceback (most recent call last):
+  File "C:\Users\Alecrim\Claude\Flashwifi\event-preview\browser.py", line 39, in <module>
+    assert a!=l('#remaining').inner_text()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

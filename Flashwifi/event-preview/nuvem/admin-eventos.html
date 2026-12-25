@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modo Evento · Flash WiFi</title>
+<style nonce="ADMIN_EVENT_NONCE">
+/* ADMIN_EVENT_STYLE */
+[hidden]{display:none!important}
+.moneyCards{display:grid;gap:15px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.moneyCards b{display:block;font-size:1.5rem;margin-top:8px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+fieldset{border:1px solid var(--border);border-radius:12px;margin:0 0 16px;padding:16px;min-width:0}
+legend{font-weight:700;padding:0 6px}
+label{display:grid;gap:6px;min-width:0}
+label:has(input[type=checkbox]){display:flex;align-items:center}
+input,select,textarea{max-width:100%}
+textarea{background:#152238;border:1px solid var(--border);border-radius:9px;padding:10px;color:inherit;font:inherit;resize:vertical}
+ .portal-preview{border:1px solid var(--border);border-radius:16px;padding:20px;max-width:390px;margin:12px auto;overflow-wrap:anywhere}
+.portal-editor input[type=color]{width:100%;height:42px;padding:5px;cursor:pointer}
+.portal-preview img{display:block;max-width:100%;max-height:75px;object-fit:contain;margin-bottom:12px}.media-slot{border:1px solid var(--border);border-radius:10px;padding:10px;min-width:0}.media-slot img{display:block;width:100%;aspect-ratio:3/1;object-fit:cover;border-radius:7px;margin:8px 0}.media-slot button{margin:4px 4px 0 0}.media-slot input{width:100%}
+.media-feedback{margin:10px 0 0;padding:9px 11px;border-radius:8px;font-weight:600}
+.media-feedback.is-success{color:#14532d;background:#dcfce7;border:1px solid #86efac}
+.media-feedback.is-error{color:#991b1b;background:#fee2e2;border:1px solid #fca5a5}
+.media-feedback.is-pending{color:#1e3a8a;background:#dbeafe;border:1px solid #93c5fd}
+.media-slot img{min-height:40px;background:#e8eef5}
+.media-slot img.is-broken{display:none}
+.portal-preview button{width:100%;margin-top:12px}
+.portal-editor .tools{flex-wrap:wrap;margin:10px 0}
+#events-list,#documents-list{display:grid;gap:14px;margin-top:18px}
+#event-payments label{min-width:180px}
+#documents-list .tools,#documents-list details{margin-top:12px}
+#documents-list form{margin-top:12px}
+.event-shell main{min-width:0;overflow-wrap:anywhere}
+.event-data{margin:10px 0}
+@media(max-width:650px){.moneyCards{grid-template-columns:1fr}}
+</style>
+<body>
+<div class="shell event-shell">
+<!-- ADMIN_SIDEBAR -->
+<main><div id="page" class="contractUI">
+  <!-- EVENT_NAVIGATION -->
+  <header><h1 id="heading" tabindex="-1">Meus eventos</h1></header>
+  <p id="error" role="alert"></p>
+  <p id="status" role="status">Carregando…</p>
+  <div id="eventos">
+    <form id="editor">
+      <fieldset><legend>Dados do evento</legend><div class="fields">
+        <label>Nome do evento<input name="name" required maxlength="160"></label>
+        <label>Nome do contratante<input name="client" required maxlength="160"></label>
+        <label>Local do evento<input name="place" required maxlength="160"></label>
+      </div></fieldset>
+      <fieldset><legend>Programação <small>Horário de Belém</small></legend><div class="fields">
+        <label>Início do serviço<input name="starts" type="datetime-local" required></label>
+        <label>Fim do serviço<input name="ends" type="datetime-local" required></label>
+      </div></fieldset>
+      <fieldset class="cashBox"><legend>Valores e pagamento</legend><div class="fields">
+        <label><input name="free" type="checkbox">Evento cortesia</label>
+        <label>Valor contratado<input name="price" placeholder="0,00" inputmode="decimal" required></label>
+        <label>Forma de pagamento<select name="method" required><option value="">Selecione</option><!-- PAYMENT_OPTIONS --></select></label>
+      </div></fieldset>
+      <button class="primary" type="submit">Salvar evento</button>
+    </form>
+    <h3>Eventos cadastrados</h3>
+    <div id="events-list"></div>
+  </div>
+  <div id="contratos" hidden><div id="documents-list"></div></div>
+  <div id="caixa" hidden><div id="summary"><div class="moneyCards">
+    <article class="panel"><small>Recebido</small><b id="received"></b></article>
+    <article class="panel"><small>Saldo a receber</small><b id="balance"></b></article>
+  </div></div></div>
+</div></main>
+</div>
+<template id="portal-editor">
+  <details class="portal-editor"><summary>Configurar portal</summary>
+    <p class="portal-message" role="status"></p>
+    <form hidden><fieldset><legend>Identidade e aparência</legend><div class="fields">
+      <label>Título (opcional)<input name="title" maxlength="160"></label>
+      <label>Marca ou anfitrião<input name="brand" required maxlength="80"></label>
+      <label>Boas-vindas<input name="welcome" maxlength="300"></label>
+      <label>Tema<select name="theme"><option value="dark">Escuro</option><option value="light">Claro</option></select></label>
+      <label>Cor principal<input name="primary" type="color"></label>
+      <label>Cor do botão<input name="accent" type="color"></label>
+      <label>URL da logo (opcional)<input name="logo" type="url" maxlength="512" placeholder="https://wifi.sevenservicos-ap.com.br/..."></label>
+      <label>Texto do botão<input name="button" required maxlength="48"></label>
+      <label>Informação adicional de privacidade<textarea name="privacy" maxlength="500"></textarea></label>
+      <label>Controlador / contato<input name="contact" maxlength="160"></label>
+    </div></fieldset>
+    <fieldset class="media-manager"><legend>Carrossel do portal</legend>
+      <p>At&#233; 3 imagens por evento. Formato WebP, JPG ou PNG, 960 &#215; 320 px e at&#233; 150 KB por imagem.</p>
+      <label>Tempo de exibi&#231;&#227;o de cada imagem (segundos)
+        <input name="carouselSeconds" type="number" min="2" max="30" step="1" required>
+        <small>O carrossel avan&#231;a automaticamente. Escolha de 2 a 30 segundos.</small>
+      </label>
+      <div class="media-slots fields"></div>
+      <p class="media-help" role="status">As imagens s&#227;o exclusivas deste evento.</p>
+    </fieldset>
+    <div class="portal-preview" aria-label="Prévia do portal"><img alt="" hidden><strong></strong><h3></h3><p></p><label>Nome<input disabled></label><label>Celular com DDD<input disabled></label><label>E-mail<input disabled></label><small>☐ Ciência do aviso de privacidade</small><button type="button" disabled></button></div>
+    <div class="tools"><button type="submit" class="primary">Salvar portal</button><button type="button" data-restore>Restaurar padrão</button></div>
+    </form>
+  </details>
+</template>
+<template id="contract-details">
+  <details>
+    <summary>Preencher contrato revisado</summary>
+    <form>
+      <fieldset><legend>Contratada</legend><div class="fields">
+        <label>Razão social<input name="provider" required maxlength="160"></label>
+        <label>CNPJ da contratada<input name="providerDoc" required maxlength="160"></label>
+        <label>Endereço da contratada<input name="providerAddress" required maxlength="160"></label>
+        <label>Representante da contratada<input name="providerRep" required maxlength="160"></label>
+      </div></fieldset>
+      <fieldset><legend>Contratante</legend><p class="contract-client"></p><div class="fields">
+        <label>CPF ou CNPJ do contratante<input name="clientDoc" required maxlength="160"></label>
+        <label>Endereço do contratante<input name="clientAddress" required maxlength="160"></label>
+        <label>Representante do contratante, se houver<input name="clientRep" maxlength="160"></label>
+      </div></fieldset>
+      <fieldset><legend>Montagem, desmontagem e equipamentos</legend>
+        <p class="contract-service"></p>
+        <div class="fields">
+          <label>Montagem<input name="setup" type="datetime-local" required></label>
+          <label>Desmontagem<input name="remove" type="datetime-local" required></label>
+        </div>
+        <label>Equipamentos e serviços (item, quantidade e propriedade por linha)
+          <textarea name="equipment" required rows="4" maxlength="3219"></textarea>
+        </label>
+      </fieldset>
+      <fieldset class="contract-payment"><legend>Condições de pagamento</legend><div class="fields">
+        <label>Vencimento<input name="due" type="date"></label>
+        <label>Condições adicionais<input name="paymentTerms" maxlength="160"></label>
+      </div></fieldset>
+      <button class="primary" type="submit">Gerar contrato</button>
+    </form>
+  </details>
+</template>
+<template id="event-payments">
+  <form class="tools">
+    <label>Valor recebido<input name="amount" required placeholder="0,00" inputmode="decimal"></label>
+    <label>Forma do recebimento<select name="method" required><!-- PAYMENT_OPTIONS --></select></label>
+    <button type="submit">Registrar recebimento</button>
+  </form>
+</template>
+<script nonce="ADMIN_EVENT_NONCE">
+const el=id=>document.getElementById(id)
+const editor=el('editor')
+const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'})
+const reais=cents=>money.format(cents/100)
+const date=value=>value.slice(0,10).split('-').reverse().join('/')+(value.length>10?' '+value.slice(11,16):'')
+const pages={eventos:'Meus eventos',contratos:'Contratos e recibos',caixa:'Relatório de recebimentos'}
+let eventId=crypto.randomUUID()
+
+function route(focus=false){
+  const hash=location.hash.slice(1)
+  const view=Object.hasOwn(pages,hash)?hash:'eventos'
+  for(const key of Object.keys(pages)){
+    el(key).hidden=key!==view
+    const link=document.querySelector('.event-nav a[href$="#'+key+'"]')
+    if(key===view)link.setAttribute('aria-current','page')
+    else link.removeAttribute('aria-current')
+  }
+  el('heading').textContent=pages[view]
+  if(focus)el('heading').focus()
+}
+
+function node(tag,label,attrs={}){
+  const item=document.createElement(tag)
+  item.textContent=label
+  for(const [key,value] of Object.entries(attrs))item.setAttribute(key,value)
+  return item
+}
+
+function courtesy(){
+  const free=editor.elements.free.checked
+  editor.elements.price.disabled=free
+  editor.elements.method.disabled=free
+}
+
+async function api(path,body){
+  const init=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}
+  const response=await fetch(path,init)
+  if(response.status===401)throw Error('Abra novamente o painel e entre como admin.')
+  const data=await response.json()
+  if(!response.ok)throw Error(data.error||'Não foi possível concluir a operação.')
+  return data
+}
+
+async function mediaApi(path,options={}) {
+  const response=await fetch(path,options)
+  if(response.status===401)throw Error('Abra novamente o painel e entre como admin.')
+  const data=await response.json()
+  if(!response.ok)throw Error(data.error||'N?o foi poss?vel gerenciar as imagens.')
+  return data
+}
+
+async function action(button,message,run){
+  button.disabled=true
+  el('error').textContent=''
+  el('status').textContent='Salvando…'
+  try{
+    await run()
+    el('status').textContent=message
+    try{await load()}catch{el('error').textContent='A gravação foi confirmada. Recarregue para atualizar a lista.'}
+  }catch(err){
+    el('status').textContent=''
+    el('error').textContent=err.message
+  }finally{button.disabled=false}
+}
+
+function portalEditor(event){
+  const details=el('portal-editor').content.firstElementChild.cloneNode(true)
+  const form=details.querySelector('form'),msg=details.querySelector('.portal-message'),preview=details.querySelector('.portal-preview')
+  const defaults={title:'',brand:'FlashWiFi',welcome:'',theme:'dark',primary:'#103252',accent:'#57e2cb',logo:'',button:'Solicitar acesso',privacy:'',contact:'',carouselSeconds:5}
+  const path=event.id+'/portal'
+  const values=()=>({...Object.fromEntries(new FormData(form)),carouselSeconds:Number(form.elements.carouselSeconds.value)})
+  const slots=details.querySelector('.media-slots'),mediaHelp=details.querySelector('.media-help')
+  function mediaFeedback(message,state){
+    mediaHelp.textContent=message
+    mediaHelp.className='media-help media-feedback'+(state?' is-'+state:'')
+    mediaHelp.setAttribute('role',state==='error'?'alert':'status')
+  }
+  async function loadMedia(){
+    const result=await mediaApi('/admin/events/cadastro/'+event.id+'/midias')
+    const assets=Array.isArray(result.assets)?result.assets:[]
+    slots.replaceChildren()
+    for(let position=0;position<3;position++){
+      const asset=assets.find(item=>Number(item.position)===position)
+      const box=node('section','',{class:'media-slot'})
+      box.append(node('strong','Imagem '+(position+1)))
+      if(asset){
+        const image=node('img','',{src:'/media/events/'+event.id+'/'+asset.asset_id,alt:'Imagem '+(position+1)+' do carrossel'})
+        image.onerror=()=>{image.classList.add('is-broken');mediaFeedback('A imagem foi registrada, mas n?o p?de ser carregada para pr?-visualiza??o. Verifique a entrega pelo Worker.','error')}
+        box.append(image,node('small',Math.ceil(asset.size_bytes/1024)+' KB ? '+asset.mime_type))
+        const remove=node('button','Excluir imagem',{type:'button'})
+        remove.onclick=async()=>{remove.disabled=true;mediaFeedback('Excluindo imagem?','pending');try{await mediaApi('/admin/events/cadastro/'+event.id+'/midias/'+asset.asset_id+'/excluir',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});await loadMedia();mediaFeedback('Imagem exclu?da.','success')}catch(err){mediaFeedback(err.message,'error');remove.disabled=false}}
+        box.append(remove)
+      }else{
+        box.append(node('p','Nenhuma imagem nesta posi??o.'))
+        const input=node('input','',{type:'file',accept:'image/webp,image/jpeg,image/png'})
+        const upload=node('button','Enviar imagem',{type:'button'});upload.disabled=true
+        input.onchange=()=>{upload.disabled=!input.files?.[0]}
+        upload.onclick=async()=>{
+          const file=input.files?.[0];if(!file)return
+          upload.disabled=true;upload.textContent='Enviando?';mediaFeedback('Enviando imagem para armazenamento?','pending')
+          const data=new FormData();data.set('file',file);data.set('position',String(position))
+          try{
+            const saved=await mediaApi('/admin/events/cadastro/'+event.id+'/midias',{method:'POST',body:data})
+            const refreshed=await loadMedia()
+            const accepted=(refreshed.assets||[]).find(item=>Number(item.position)===position)
+            if(!accepted||accepted.asset_id!==saved.asset?.assetId)throw Error('O servidor recebeu o envio, mas a imagem n?o apareceu na lista. N?o considere o upload conclu?do; atualize a lista e verifique o armazenamento.')
+            mediaFeedback('Imagem aceita e cadastrada na posi??o '+(position+1)+'. Miniatura carregada abaixo.','success')
+          }catch(err){mediaFeedback(err.message||'N?o foi poss?vel enviar a imagem.','error');upload.disabled=false;upload.textContent='Tentar novamente'}
+        }
+        box.append(input,upload)
+      }
+      slots.append(box)
+    }
+    return {assets}
+  }
+  function refresh(){
+    const v=values(),dark=v.theme==='dark',color=v.accent
+    preview.style.background=dark?'#0f2035':'#ffffff';preview.style.color=dark?'#ffffff':'#142236';preview.style.borderTop='4px solid '+v.primary;for(const input of preview.querySelectorAll('input')){input.style.background=dark?'#091a2e':'#f6f8fc';input.style.borderColor=dark?'#42627f':'#b9cad8'}
+    preview.querySelector('strong').textContent=v.brand
+    preview.querySelector('h3').textContent=v.title||event.name
+    preview.querySelector('p').textContent=v.welcome
+    const image=preview.querySelector('img');image.hidden=true
+    try{const url=new URL(v.logo);if(url.origin==='https://wifi.sevenservicos-ap.com.br'&&!url.username&&!url.password&&/\\.(png|webp|jpe?g)$/i.test(url.pathname)){image.src=url.href;image.hidden=false}}catch{}
+    const button=preview.querySelector('button');button.textContent=v.button;button.style.background=color
+    const rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255).map(c=>c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4)
+    button.style.color=rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>.179?'#000':'#fff'
+  }
+  function fill(settings){for(const key of Object.keys(defaults))form.elements[key].value=settings[key];refresh()}
+  let loaded=false
+  details.addEventListener('toggle',async()=>{
+    if(!details.open||loaded)return
+    msg.textContent='Carregando…';form.hidden=true
+    try{const data=await api(path);fill(data.settings);await loadMedia();loaded=true;form.hidden=false;msg.textContent=''}catch(e){msg.textContent=e.message}
+  })
+  form.addEventListener('input',refresh)
+  form.querySelector('[data-restore]').onclick=()=>{fill(defaults);msg.textContent='Padrão restaurado na prévia. Salve para aplicar.'}
+  form.onsubmit=async e=>{
+    e.preventDefault();e.submitter.disabled=true;msg.textContent='Salvando…'
+    try{const data=await api(path,values());fill(data.settings);msg.textContent='Portal salvo.'}catch(err){msg.textContent=err.message}finally{e.submitter.disabled=false}
+  }
+  return details
+}
+
+function eventCard(event){
+  const card=node('article','',{class:'panel'})
+  card.append(node('h2',event.name),
+    node('p',event.client+' · '+event.place,{class:'event-data'}),
+    node('p',date(event.starts)+' a '+date(event.ends)),
+    node('p',event.total?reais(event.total)+' · '+event.method:'Cortesia'),
+    node('a','Cadastro de convidados',{href:'/admin/events/convidados/?evento='+event.id}),portalEditor(event))
+  return card
+}
+
+function documentsCard(event,receipts){
+  const card=node('article','',{class:'panel'})
+  const tools=node('div','',{class:'tools'})
+  card.append(node('h2',event.name),node('p',event.client),tools)
+  const contract=event.id+'/contrato'
+  if(event.issued)tools.append(node('a','Baixar contrato',{href:contract,class:'btn'}))
+  else{
+    const details=el('contract-details').content.firstElementChild.cloneNode(true)
+    const form=details.querySelector('form')
+    form.querySelector('.contract-client').textContent=event.client
+    form.querySelector('.contract-service').textContent=event.place+' · Internet: '+date(event.starts)+' a '+date(event.ends)+' · horário de Belém'
+    form.elements.setup.max=event.starts
+    form.elements.remove.min=event.ends
+    const payment=form.querySelector('.contract-payment')
+    payment.hidden=payment.disabled=!event.total
+    form.onsubmit=e=>{
+      e.preventDefault()
+      action(e.submitter,'Contrato gerado.',()=>api(contract,Object.fromEntries(new FormData(form))))
+    }
+    card.append(details)
+  }
+  if(event.legacyIssued)tools.append(node('a','Baixar contrato anterior',{href:contract+'?versao=anterior',class:'btn'}))
+  if(event.total>event.received){
+    const form=el('event-payments').content.firstElementChild.cloneNode(true)
+    form.elements.method.value=event.method
+    const id=crypto.randomUUID()
+    form.onsubmit=e=>{
+      e.preventDefault()
+      action(e.submitter,'Recebimento registrado.',()=>api(event.id+'/recibo',{
+        id,amount:form.elements.amount.value,method:form.elements.method.value
+      }))
+    }
+    card.append(form)
+  }
+  for(const receipt of receipts){
+    card.append(node('div','',{class:'tools'}))
+    card.lastChild.append(node('span',date(receipt.received)+' · '+reais(receipt.amount)+' · '+receipt.method),
+      node('a','Baixar recibo',{href:event.id+'/recibo/'+receipt.id,class:'btn'}))
+  }
+  return card
+}
+
+async function load(){
+  const {events,receipts}=await api('dados')
+  const byEvent=new Map()
+  for(const receipt of receipts){
+    if(!byEvent.has(receipt.event))byEvent.set(receipt.event,[])
+    byEvent.get(receipt.event).push(receipt)
+  }
+  el('events-list').replaceChildren(...events.map(eventCard))
+  el('documents-list').replaceChildren(...events.map(event=>documentsCard(event,byEvent.get(event.id)||[])))
+  if(!events.length){
+    el('events-list').append(node('p','Nenhum evento cadastrado.'))
+    el('documents-list').append(node('a','Cadastrar evento',{href:'#eventos'}))
+  }
+  el('received').textContent=reais(events.reduce((sum,event)=>sum+event.received,0))
+  el('balance').textContent=reais(events.reduce((sum,event)=>sum+event.total-event.received,0))
+}
+
+window.addEventListener('hashchange',()=>route(true))
+editor.elements.free.onchange=courtesy
+editor.onsubmit=e=>{
+  e.preventDefault()
+  const body={...Object.fromEntries(new FormData(editor)),free:editor.elements.free.checked,id:eventId}
+  action(e.submitter,'Evento salvo.',async()=>{
+    await api('dados',body)
+    eventId=crypto.randomUUID()
+    editor.reset()
+    courtesy()
+  })
+}
+route()
+courtesy()
+load().catch(err=>{el('error').textContent=err.message}).finally(()=>{el('status').textContent=''})
+</script>
+</body>
+</html>

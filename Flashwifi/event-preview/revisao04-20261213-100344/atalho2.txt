@@ -1,0 +1,4 @@
+N�o foi poss�vel concluir a abertura. TimeoutError
+Confira a pr�via e o procedimento manual em RELATORIO_04_FINAL.md.
+Consulte RELATORIO_04_FINAL.md para a abertura manual.
+Pressione qualquer tecla para continuar. . . 

@@ -1,0 +1,10 @@
+{
+  "obra": "flashwifi",
+  "tipo": "cloudflare_worker_deploy",
+  "destino": "25d568322ce00fab6da4e52ba223f66f/flashwifi-api",
+  "origem": "9deeecf7ea2b7c88a502ecf3d438a281eefd95212653af6ddf026770926da054",
+  "parametros": {
+    "ambiente": "producao",
+    "config": "wrangler.production.toml"
+  }
+}

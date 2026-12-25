@@ -1,0 +1,48 @@
+name = "flashwifi-eventos-hml-1214"
+main = "../event-preview/nuvem/worker-web.mjs"
+compatibility_date = "2026-12-14"
+workers_dev = true
+preview_urls = false
+
+[vars]
+FLASH_MODE_CONTROL = "exclusive"
+EVENT_SHARED_EDGE = "true"
+FLASH_DEVICE_ID_SOURCE = "routerboard"
+EVENT_SINGLE_ENABLE = "true"
+EVENT_SINGLE_ENABLE_ZAPZAP = "false"
+EVENT_OPEN_ENABLE_ZAPZAP = "false"
+EVENT_SINGLE_ORIGIN = "https://bancada-flashwifi.sevenservicos-ap.com.br"
+EVENT_OPEN_ENABLE_REGISTRATION = "true"
+EVENT_OPEN_BIND_ORIGIN = "https://bancada-flashwifi.sevenservicos-ap.com.br"
+
+[secrets]
+required = ["EVENT_DEVICE_ID", "EVENT_PORTAL_HMAC", "EVENT_OPEN_BIND_KEY"]
+
+[[d1_databases]]
+binding = "EVENT_DB"
+database_name = "flashwifi-eventos-hml-1214"
+database_id = "4eb5d268-6309-44c4-ab25-0fa270b08623"
+preview_database_id = "4eb5d268-6309-44c4-ab25-0fa270b08623"
+
+[previews.vars]
+FLASH_MODE_CONTROL = "exclusive"
+EVENT_SHARED_EDGE = "true"
+EVENT_SINGLE_ENABLE = "false"
+EVENT_SINGLE_ENABLE_ZAPZAP = "false"
+EVENT_OPEN_ENABLE_ZAPZAP = "false"
+
+[[previews.d1_databases]]
+binding = "EVENT_DB"
+database_name = "flashwifi-eventos-hml-1214"
+database_id = "4eb5d268-6309-44c4-ab25-0fa270b08623"
+[[r2_buckets]]
+binding = "EVENT_MEDIA"
+bucket_name = "flashwifi-eventos-media-hml"
+
+
+[[previews.r2_buckets]]
+binding = "EVENT_MEDIA"
+bucket_name = "flashwifi-eventos-media-hml"
+
+[triggers]
+crons = ["*/15 * * * *"]

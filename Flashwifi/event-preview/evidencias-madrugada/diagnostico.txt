@@ -1,0 +1,4 @@
+Diagnóstico local por presença. Instância e entrega não consultadas.
+Ausentes · ZAPZAP_INSTANCE_ID, ZAPZAP_API_KEY, ZAPZAP_API_SECRET
+Ativação ausente · FLASHWIFI_07C2_ENABLED
+Piloto bloqueado. Provisionamento e revisão exclusivos do proprietário.

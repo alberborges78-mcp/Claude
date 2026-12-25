@@ -1,0 +1,5 @@
+{
+  "captive": $(if logged-in == 'yes')false$(else)true$(endif),
+  "user-portal-url": "https://bancada-flashwifi.sevenservicos-ap.com.br/convidados/",
+  "can-extend-session": false
+}

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FlashWiFi · Piloto WhatsApp</title>
+<style nonce="NONCE">
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#103252,#071322 65%);color:#ebf5ff;font:16px/1.5 system-ui;padding:18px}
+main{width:min(100%,430px);min-width:0;border-radius:24px;background:#0f2035;border:1px solid #284760;box-shadow:0 24px 64px #010b1880;padding:clamp(18px,5vw,32px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}strong{font-size:22px;letter-spacing:-1px}span{color:#49daff}small{font-size:12px;letter-spacing:1px;color:#ffd384}h1{margin:26px 0 8px;font-size:26px;line-height:1.22}p{color:#bcd1e4;margin:10px 0 20px}
+#status{background:#142f47;border-left:3px solid #47d7fa;padding:14px;color:#e4f6ff;border-radius:6px}
+main[data-authorized=true] h1{color:#8ff4df}
+main[data-authorized=true] #status{background:#153c3d;border-left-color:#57e2cb}
+#code-instructions{background:#153c3d;border:1px solid #57e2cb;border-left-width:4px;border-radius:12px;color:#edfffb;padding:14px;margin:0 0 16px}
+#code-instructions b{display:block;color:#8ff4df;font-size:1.18rem;line-height:1.25;margin-bottom:5px}
+#bench-controls{border-top:1px solid #284760;margin-top:20px;padding-top:12px}
+#bench-controls h2{font-size:18px;margin:0}
+#bench-controls p{margin:6px 0 10px}
+#bench-controls button{margin:4px 0}
+main[data-operator-only=true] #start,main[data-operator-only=true] #challenge{display:none}
+input:not([type=checkbox]),button{width:100%;padding:13px;border:1px solid #42627f;border-radius:12px;background:#091a2e;color:white;font:inherit;margin:7px 0 14px}
+button{font-weight:700;background:#57e2cb;color:#092434;border:none;cursor:pointer}button:disabled{background:#314b64;color:#c7d9e7;cursor:not-allowed}
+:focus-visible{outline:3px solid #fbd07f;outline-offset:3px}footer{font-size:13px;color:#a4bdd6}input[type=checkbox]{accent-color:#48daca}
+</style>
+<main>
+<header><strong>Flash<span>WiFi</span></strong><small>PILOTO 07C.2</small></header>
+<h1>Verifique seu WhatsApp</h1>
+<p id="portal-intro">Evento de teste local · Somente o operador autorizado pode solicitar uma mensagem para o número final 1173.</p>
+<div id="start">
+<label>WhatsApp com DDD<input type="tel" id="phone" autocomplete="off" maxlength="22" placeholder="(DD) 9XXXX-XXXX" disabled></label>
+<button id="send" disabled>Solicitar código</button>
+</div>
+<p id="status" role="status">Consultando o estado local…</p>
+<div hidden id="challenge">
+<p id="code-instructions"><b>Abra seu WhatsApp</b>Copie o código de 6 dígitos da mensagem da FlashWiFi. Volte a esta tela e cole o código no campo abaixo.</p>
+<label>Seu código de seis dígitos<input id="otp" type="password" inputmode="numeric" maxlength="6" autocomplete="off" aria-describedby="code-instructions"></label>
+<label><input type="checkbox" id="received"> Recebi a mensagem no WhatsApp</label>
+<button id="check">Validar código</button>
+</div>
+<footer id="pilot-note">Uma única tentativa de envio. A validação libera apenas uma sessão simulada, sem conexão real à internet.</footer>
+<footer id="close-note" hidden>Você já pode fechar esta janela.</footer>
+<!-- Controles da bancada -->
+</main>
+<script nonce="NONCE">
+const el=id=>document.getElementById(id)
+const portal=document.querySelector('main')
+const localBench=portal.dataset.localBench==='true'
+const operatorOnly=portal.dataset.operatorOnly==='true'
+const eventProbe=portal.dataset.eventProbe==='true'
+const heading=portal.querySelector('h1')
+const initialHeading=heading.textContent
+const resultHeadings={networkActive:'Acesso autorizado!',validated:'Código validado!',closed:'Acesso encerrado'}
+const states={disabled:'Envio desativado. A configuração segura do piloto está incompleta.',ready:'Confira o número antes de solicitar. Não haverá reenvio.',pending:'Aguardando resposta do provedor…',locked:'Piloto reservado. Nenhum novo envio disponível.',denied:'Confira o número autorizado.',failed:'Instância indisponível ou não confirmada. Envio bloqueado.',review:'Resultado incerto. Solicite revisão antes de prosseguir. Envio bloqueado.',binding:'Conferindo o aparelho na rede de bancada.',networkPending:'Código validado. Aguardando o MikroTik.',networkActive:'Bem-vindo à FlashWiFi! Sua sessão de teste está ativa na rede de bancada.',networkReview:'A operação de rede precisa de revisão. Consulte o responsável.',validated:'Sessão simulada ativa.',expired:'Código expirado. Envio bloqueado.',closed:'Evento encerrado.',exhausted:'Limite de tentativas atingido.',invalid:'Código indisponível ou já utilizado.',error:'Não foi possível consultar o resultado. Recarregue para consultar o estado sem reenviar.'}
+states.scheduled='Aguardando o início do evento.'
+states.networkClosing='Encerramento solicitado. Aguardando o corte no MikroTik.'
+states.paused='Entradas suspensas para este evento.'
+if(eventProbe){
+ states.networkActive='Bem-vindo à FlashWiFi! Seu acesso à internet está ativo.'
+}
+if(localBench){
+ states.ready='Gere o código local uma única vez.'
+ states.pending='Gerando código na bancada…'
+ states.locked='Já existe uma tentativa nesta prova.'
+}
+if(operatorOnly){
+ states.ready='Evento iniciado. Aguardando o login do convidado.'
+ states.networkActive='O MikroTik confirmou a sessão do convidado.'
+}
+let session=JSON.parse(sessionStorage.getItem('fw07c2')||'{}'),timer
+async function api(path,body={}){
+ const r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Session':session.sid||'','X-CSRF':session.csrf||''},body:JSON.stringify(body)})
+ if(!r.ok)throw Error()
+ return r.json()
+}
+function show(s){
+ clearTimeout(timer)
+ const ready=['ready','denied'].includes(s.status),accepted=['accepted','queued'].includes(s.status)
+ const resultHeading=resultHeadings[s.status]
+ portal.dataset.authorized=String(s.status==='networkActive')
+ heading.textContent=resultHeading??initialHeading
+ el('portal-intro').hidden=!!resultHeading
+ el('pilot-note').hidden=!!resultHeading
+ el('close-note').hidden=!resultHeading
+ el('close-note').textContent=eventProbe&&s.status==='networkActive'?'Você pode fechar esta janela e continuar navegando.':'Você já pode fechar esta janela.'
+ el('phone').disabled=el('send').disabled=!ready
+ el('start').hidden=!ready&&s.status!=='disabled'
+ el('challenge').hidden=!accepted
+ if(!accepted)el('otp').value=''
+ el('check').disabled=!accepted
+ el('status').textContent=accepted&&operatorOnly?'Código solicitado. Aguardando validação no celular.':accepted?((s.status==='queued'?'Envio em processamento. ':'Solicitação aceita. ')+(s.received?'Recebimento informado. Código incorreto. ':'')+'Restam '+s.seconds+' s e '+s.attempts+' tentativa(s).'):states[s.status]
+ if(localBench){
+  const unavailable=['closed','networkClosing','networkReview','error'].includes(s.status)
+  el('bench-state').textContent=unavailable?'Evento encerrado ou indisponível.':s.status==='scheduled'?'Evento aguardando início.':s.admissionsPaused?'Entradas suspensas.':'Entradas abertas.'
+  const scheduled=s.status==='scheduled'
+  if(operatorOnly)el('start-event').disabled=!scheduled
+  el('pause-entry').disabled=unavailable||scheduled||s.admissionsPaused
+  el('resume-entry').disabled=unavailable||!s.admissionsPaused
+  el('end-event').disabled=unavailable
+ }
+ if(accepted||s.status==='pending'||['scheduled','paused','validated','binding','networkPending','networkActive','networkClosing'].includes(s.status)||(localBench&&s.status!=='closed'))timer=setTimeout(refresh,accepted?1000:2500)
+}
+let revision=0
+async function refresh(){
+ const current=++revision
+ try{const s=await api('state');if(current===revision)show(s)}catch{if(current===revision)show({status:'error'})}
+}
+el('send').onclick=async ev=>{
+ if(!ev.isTrusted||!navigator.userActivation?.isActive||el('send').disabled)return
+ if(!localBench&&!el('phone').value.trim()){el('status').textContent='Informe o WhatsApp autorizado com DDD.';el('phone').focus();return}
+ if(!confirm(localBench?'Gerar o código local para a prova de bancada?':'Solicitar agora a única mensagem do piloto para o número final 1173?'))return
+ revision++
+ const phone=localBench?'91990000001':el('phone').value
+ el('phone').value=''
+ el('send').disabled=true
+ el('status').textContent=states.pending
+ try{show(await api('request',{phone,deliberate:true}))}catch{show({status:'error'})}
+}
+el('check').onclick=async()=>{
+ const code=el('otp').value
+ if(!/^\d{6}$/.test(code)||!el('received').checked){el('status').textContent='Informe seis dígitos e confirme o recebimento.';return}
+ revision++
+ clearTimeout(timer)
+ el('otp').value=''
+ el('check').disabled=true
+ try{show(await api('verify',{code,received:true}))}catch{show({status:'error'})}
+}
+if(localBench){
+ const controls=[['pause-entry','pause'],['resume-entry','resume'],['end-event','end']]
+ if(operatorOnly)controls.unshift(['start-event','start'])
+ for(const [id,action] of controls){
+  el(id).onclick=async()=>{
+   if(action==='end'&&!confirm('Encerrar o evento e cortar a sessão de bancada?'))return
+   const current=++revision
+   clearTimeout(timer)
+   for(const button of portal.querySelectorAll('#bench-controls button'))button.disabled=true
+   try{const s=await api('bench-control',{action});if(current===revision)show(s)}
+   catch{if(current===revision)show({status:'error'})}
+  }
+ }
+}
+async function boot(){
+ try{
+  session=await api('session')
+  sessionStorage.setItem('fw07c2',JSON.stringify(session))
+  await refresh()
+ }catch{show({status:'error'})}
+}
+boot()
+</script></html>

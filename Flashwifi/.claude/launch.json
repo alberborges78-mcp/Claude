@@ -1,0 +1,12 @@
+{
+ "version": "0.0.1",
+ "configurations": [
+ {
+ "name": "portal-homologacao",
+ "runtimeExecutable": "npx",
+ "runtimeArgs": ["serve", "portal", "-l", "5173", "--no-clipboard"],
+ "port": 5173,
+ "url": "http://localhost:5173"
+ }
+ ]
+}

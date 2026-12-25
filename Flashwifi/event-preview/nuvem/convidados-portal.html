@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="<!-- OPEN_THEME -->">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wi-Fi do evento · <!-- OPEN_BRAND --></title>
+<style nonce="OPEN_NONCE">
+*{box-sizing:border-box}
+:root{--primary:<!-- OPEN_PRIMARY -->;--accent:<!-- OPEN_ACCENT -->;--accent-text:<!-- OPEN_ACCENT_TEXT -->}
+.event-logo{display:block;max-width:100%;max-height:84px;object-fit:contain;margin-bottom:12px}
+html[data-theme="light"] body{background:#eaf0f5;color:#142236}
+html[data-theme="light"] main{background:#fff;border-color:#b9cad8}
+main{border-top:4px solid var(--primary)}
+html[data-theme="light"] p,html[data-theme="light"] footer{color:#344c61}
+html[data-theme="light"] input:not([type=checkbox]){background:#f6f8fc;color:#142236}
+html[data-theme="light"] a{color:#14577d}
+#welcoming:empty,#privacy-extra:empty,#contact:empty{display:none}
+.event-carousel{margin:16px 0 20px}
+.carousel-viewport{position:relative;aspect-ratio:3/1;overflow:hidden;border:1px solid #284760;border-radius:14px;background:#071322}
+.carousel-viewport img{display:block;width:100%;height:100%;object-fit:cover}
+.carousel-viewport img[hidden]{display:none}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at top,var(--primary),#071322 65%);color:#ebf5ff;font:16px/1.5 system-ui;padding:18px;display:grid;place-items:center}
+main{width:min(100%,460px);border:1px solid #284760;border-radius:24px;background:#0f2035;padding:clamp(18px,5vw,32px);overflow-wrap:anywhere}
+header strong{font-size:24px;letter-spacing:-1px}header span{color:#49daff}
+h1{font-size:25px;line-height:1.25;margin:20px 0 8px}
+p,footer{color:#bcd1e4}
+form,label{display:grid;gap:7px}
+form{gap:16px;margin:18px 0}
+label.check{display:flex;align-items:start}
+input:not([type=checkbox]),button{font:inherit;width:100%;padding:11px 13px;border-radius:10px;border:1px solid #42627f}
+input:not([type=checkbox]){background:#091a2e;color:#ebf5ff}
+button{background:var(--accent);color:var(--accent-text);font-weight:700;cursor:pointer}
+button:disabled{opacity:.6}
+a{color:#8ce8ff}
+footer{font-size:12px;margin-top:22px}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #fbd07f;outline-offset:3px}
+</style>
+<main data-api="<!-- OPEN_API -->" data-origin="<!-- OPEN_ORIGIN -->">
+<header><!-- OPEN_LOGO --><strong><!-- OPEN_BRAND --></strong></header>
+<h1><!-- OPEN_EVENT --></h1>
+<p id="welcoming"><!-- OPEN_WELCOME --></p>
+<!-- OPEN_CAROUSEL -->
+<p id="status" role="status">Consultando o evento…</p>
+<a id="portal-link" hidden>Abrir portal da rede do evento</a>
+<button id="bind" type="button" hidden>Confirmar meu aparelho na rede</button>
+<form id="register" hidden>
+  <label>Nome<input name="name" required minlength="2" maxlength="100" autocomplete="name"></label>
+  <label>Celular com DDD<input name="phone" type="tel" required maxlength="28" autocomplete="tel" inputmode="tel" placeholder="+55 91 99000-0000"></label>
+  <label>E-mail<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+  <label class="check"><input name="terms" type="checkbox" required> Li o aviso de privacidade e estou ciente de que meus dados serão tratados para habilitar e administrar o acesso ao Wi-Fi deste evento.</label>
+
+  <button type="submit"><!-- OPEN_BUTTON --></button>
+</form>
+
+<form id="verify" hidden>
+  <label>Código recebido no WhatsApp<input name="code" required minlength="6" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"></label>
+  <button type="submit">Confirmar código</button>
+  <button id="resend" type="button">Reenviar código</button>
+</form>
+
+<button id="retry" type="button" hidden>Atualizar</button>
+<footer>
+  <details>
+    <summary>Aviso de privacidade</summary>
+    <p id="privacy-extra"><!-- OPEN_PRIVACY --></p>
+    <p id="contact"><!-- OPEN_CONTACT --></p>
+    <p>O cadastro usa nome, telefone, e-mail e vínculo do aparelho para habilitar, administrar e dar suporte ao acesso à rede deste evento. Os dados ficam registrados no banco de dados do ambiente de Eventos e podem ser consultados e exportados em CSV por administradores autorizados, exclusivamente para a gestão do evento. Não são utilizados para comunicações promocionais.</p>
+    <p>A confirmação do e-mail, quando aplicável, é posterior e não impede a solicitação de acesso.</p>
+    <p>Identificação do controlador, prazo de retenção e canal para exercer direitos de acesso, correção e exclusão estão pendentes de confirmação para o uso público.</p>
+  </details>
+</footer>
+</main>
+<script nonce="OPEN_NONCE">
+const el=id=>document.getElementById(id)
+const page=document.querySelector('main')
+const base=page.dataset.api||location.pathname.replace(/\/$/,'')+'/'
+const key='fw:registration:'+location.pathname.replace(/\/$/,'')
+let saved={}
+try{saved=JSON.parse(sessionStorage.getItem(key)||'{}')}catch{}
+let timer,pending=false
+let lastForm=saved.form||null
+const fragment=new URLSearchParams(location.hash.slice(1))
+if(location.hash){
+  history.replaceState(null,'',location.pathname)
+  if(fragment.has('prova')&&saved.token){
+    saved.proof=fragment.get('prova')
+    store()
+  }
+}
+function store(){sessionStorage.setItem(key,JSON.stringify(saved))}
+const messages={
+  bind:'Conecte-se ao Wi-Fi do evento e confirme seu aparelho.',
+  register:'Preencha o cadastro para solicitar acesso.',
+  waiting:'Cadastro recebido. Aguardando o MikroTik confirmar seu acesso…',
+  closing:'Aguardando a confirmação de encerramento.',
+  active:'Acesso liberado. Pode continuar navegando.',
+  paused:'As entradas estão suspensas.',
+  closed:'O acesso foi encerrado.',
+  scheduled:'Aguarde o início do evento.',
+  disabled:'Cadastro indisponível.',
+  limited:'Não foi possível concluir a solicitação. Atualize o estado do acesso ou procure a equipe do evento.',
+  invalid_form:'Confira o nome, o telefone brasileiro, o e-mail e o aceite de acesso.',
+  verify:'Informe o código de 6 dígitos enviado ao seu WhatsApp.',
+  sending:'Enviando o código…',
+  review:'Código aguardando confirmação de envio. Não solicite outro código ainda.',
+  expired:'O código expirou. Solicite um novo código.',
+  exhausted:'Tentativas esgotadas. Solicite um novo código.',
+  invalid_code:'Informe o código de 6 dígitos.',
+  different_registration:'Os dados não correspondem ao código solicitado. Confira e tente novamente.',
+  error:'Não foi possível consultar o acesso.'
+}
+async function api(path,body={}){
+  const response=await fetch(base+path,{method:'POST',credentials:'omit',
+    headers:{'Content-Type':'application/json','X-Event-Session':saved.token||''},
+    body:JSON.stringify({...body,flow:'registration'})})
+  const result=await response.json()
+  if(result.status)return result
+  if(result.error==='invalid_session')return {status:'rebind'}
+  throw Error('Acesso indisponível')
+}
+async function refresh(){
+  if(pending)return
+  try{await show(await api('state',{proof:saved.proof}))}catch{await show({status:'error'})}
+}
+async function start(){
+  try{
+    const result=await api('session')
+    if(result.token){
+      saved.token=result.token
+      store()
+    }
+    await show(result)
+  }catch{await show({status:'error'})}
+}
+async function show(result){
+  clearTimeout(timer)
+  if(result.status==='rebind'){
+    delete saved.proof
+    store()
+    await start()
+    return
+  }
+  const status=result.status
+  let message=messages[status]||messages.error
+  if(['verify','sending','review','expired','exhausted','invalid_code','different_registration'].includes(status)){
+    if(Number.isInteger(result.attempts))message+=' Tentativas restantes: '+result.attempts+'.'
+    if(Number.isFinite(result.expiresAt))message+=' Código válido até '+new Date(result.expiresAt*1000).toLocaleTimeString('pt-BR')+'.'
+  }
+  el('status').textContent=message
+  const verifyStates=['verify','sending','review','expired','exhausted','invalid_code','different_registration']
+  el('bind').hidden=status!=='bind'
+  el('register').hidden=!['register','invalid_form'].includes(status)&&!(verifyStates.includes(status)&&!lastForm)
+  el('verify').hidden=!verifyStates.includes(status)||!lastForm
+  el('retry').hidden=!['waiting','active','closing','paused','limited','error','scheduled','disabled','closed'].includes(status)
+  if(['waiting','active','closing','closed'].includes(status)){
+    el('register').reset()
+    el('verify').reset()
+    delete saved.form
+    store()
+    lastForm=null
+  }
+  if(['waiting','active','closing'].includes(status))timer=setTimeout(refresh,2500)
+  else if(verifyStates.includes(status))timer=setTimeout(refresh,5000)
+  if(['register','invalid_form'].includes(status)&&saved.form){
+    const form=el('register').elements
+    form.name.value=saved.form.name||''
+    form.phone.value=saved.form.phone||''
+    form.email.value=saved.form.email||''
+    form.terms.checked=Boolean(saved.form.terms)
+  }
+}
+el('bind').onclick=async()=>{
+  try{
+    const result=await api('session')
+    if(!result.target)return show(result)
+    saved.token=result.token
+    store()
+    location.assign(result.target)
+  }catch{await show({status:'error'})}
+}
+async function submit(button,body,action='request'){
+  clearTimeout(timer)
+  pending=true
+  const buttons=[...document.querySelectorAll('button')]
+  buttons.forEach(item=>item.disabled=true)
+  try{await show(await api(action,body))}
+  catch{await show({status:'error'})}
+  finally{pending=false;buttons.forEach(item=>item.disabled=false)}
+}
+el('register').onsubmit=event=>{
+  event.preventDefault()
+  const form=event.currentTarget.elements
+  lastForm={name:form.name.value,phone:form.phone.value,email:form.email.value,terms:form.terms.checked}
+  saved.form=lastForm
+  store()
+  return submit(event.submitter,{...lastForm,proof:saved.proof})
+}
+el('verify').onsubmit=event=>{
+  event.preventDefault()
+  const code=event.currentTarget.elements.code.value
+  return submit(event.submitter,{...(lastForm||saved.form||{}),code,proof:saved.proof},'verify')
+}
+el('resend').onclick=()=>{
+  const form=lastForm||saved.form
+  if(form)submit(el('resend'),{...form,proof:saved.proof})
+}
+
+el('retry').onclick=()=>{
+  if(saved.token)refresh()
+  else start()
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&saved.token&&(!page.dataset.origin||page.dataset.origin===location.origin))refresh()
+})
+const carousel=el('event-carousel')
+if(carousel){
+  const slides=[...carousel.querySelectorAll('[data-slide]')]
+  const interval=Math.max(2000,Math.min(30000,Number(carousel.dataset.interval)||5000))
+  let current=0,rotation
+  function paint(){
+    slides.forEach((slide,index)=>{slide.hidden=index!==current})
+  }
+  function schedule(){
+    clearTimeout(rotation)
+    if(slides.length>1&&!document.hidden){
+      rotation=setTimeout(()=>{current=(current+1)%slides.length;paint();schedule()},interval)
+    }
+  }
+  document.addEventListener('visibilitychange',schedule)
+  paint();schedule()
+}
+if(page.dataset.origin&&page.dataset.origin!==location.origin){
+  el('status').textContent='Abra o portal a partir do Wi-Fi do evento.'
+  const link=el('portal-link')
+  link.href=page.dataset.origin+location.pathname
+  link.hidden=false
+}else if(saved.token)refresh()
+else start()
+</script>
+</html>

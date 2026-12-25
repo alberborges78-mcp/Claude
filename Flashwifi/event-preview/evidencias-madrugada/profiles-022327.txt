@@ -1,0 +1,10 @@
+C:\Users\Alecrim\Claude\Flashwifi\event-preview\evidencias03\depois-s_sl6e7h
+http://127.0.0.1:58962
+A Cortesia, B Cortesia inclusive após recarga
+Três eventos separados por UUID. Sem preço, cortesia e pagamento parcial corretos.
+B atualizou A, recibo por diferença, edição de A preservada com recusa da revisão obsoleta.
+Falha ao gravar pagamento e cadastro com rollback, estado vazio recusado.
+Contrato e auditoria compartilhados. PDF adulterado rejeitado. Diagnóstico destacou conflito sem gravar. Portal e acesso anônimo sem acesso à rota.
+http://127.0.0.1:58962
+Aditivo e termo idênticos em C. Prévia externa entre perfis passou sem gravação.
+PASS novo perfil C após reinício com valores e histórico idênticos. SHA-256 contrato 692f1bda8d48498c3246a44952e1dd1473ae5fd4cca2e0cd40dd00601bc045dd e recibo 497564ea864b07022d0cbd5ecf643b218c1bd08f720ff9dff2a2b01f0c72663f

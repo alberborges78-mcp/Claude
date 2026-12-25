@@ -1,0 +1,24 @@
+**Revisão local concluída. Candidato mantido desativado.**
+
+### Validação
+
+| Testes | Resultado |
+|---|---:|
+| Node.js | 116/116 |
+| Python | 2/2 |
+| **Total** | **118/118** |
+
+A revisão identificou três riscos que exigem validação física: atraso na consulta do Pago, concorrência com o executor legado e divergência entre a sessão na nuvem e o MikroTik após perda de ACK.
+
+### Entregáveis
+
+- [Runbook de homologação da bancada](RUNBOOK_HOMOLOGACAO_BANCADA_EVENTOS.md)
+- [Relatório atualizado](RELATORIO_CODEX_FLASHWIFI_EVENTOS.md)
+- [Checkpoint atualizado](IMPLEMENTACAO_CHECKPOINT_20261221.md)
+- [Teste adicional de preservação do Pago](routeros/flashwifi-edge.test.mjs)
+
+Nenhum deploy, acesso ao equipamento, alteração de scheduler, segredo, banco remoto ou código operacional. HMAC histórico e `client_key` preservados. Git inspecionado sem limpeza de arquivos.
+
+**Próxima aprovação necessária:** autorizar uma janela de bancada isolada para drenar e suspender o executor legado, substituir temporariamente o edge de teste, habilitar o compartilhamento exclusivamente em HML, executar a prova A/B com código simulado e restaurar a configuração anterior.
+
+O WhatsApp real exige autorização separada. A homologação física permanece pendente.

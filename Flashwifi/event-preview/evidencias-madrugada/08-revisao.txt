@@ -1,0 +1,34 @@
+✔ Envio normal (81.9675ms)
+✔ Envio duplicate (15.7535ms)
+✔ Envio fail (15.1231ms)
+✔ Envio offline (13.6159ms)
+✔ Envio uncertain (9.5566ms)
+✔ Bloqueio da resposta tardia · pause (8.8088ms)
+✔ Bloqueio da resposta tardia · end (11.8153ms)
+✔ Bloqueio da resposta tardia · correct (10.417ms)
+✔ Bloqueio da resposta tardia · expiry (10.9563ms)
+✔ Bloqueio da resposta tardia · offline (8.8843ms)
+✔ Bloqueio da resposta tardia · terms (10.6013ms)
+✔ Bloqueio da resposta tardia · attempt (8.2703ms)
+✔ Bloqueio da resposta tardia · supersede (9.6581ms)
+✔ Deduplicação limitada, expiração e recusa em saturação (1.086ms)
+✔ desligado sem opção explícita, vínculo ao ponto e isolamento em queda (96.1184ms)
+✔ recuperação sem dupla autorização · ack (13.1619ms)
+✔ recuperação sem dupla autorização · router-off (12.2796ms)
+✔ proteção após entrada · pago (20.99ms)
+✔ proteção após entrada · manual (9.9726ms)
+✔ Ticket curto renovado apenas com contexto atual do simulador (44.3285ms)
+✔ Eventos simultâneos por rede e equipamento, reconexão e revogação individual (16.2345ms)
+✔ Prioridade pago (5.1716ms)
+✔ Prioridade manual (5.5137ms)
+✔ Fila atrasada e troca de contexto antes da concessão (6.5303ms)
+✔ Perda de ACK e vencimento local com agente e nuvem fora (7.6627ms)
+✔ Suspensão preserva sessão e impede nova entrada (9.5788ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 446.2126

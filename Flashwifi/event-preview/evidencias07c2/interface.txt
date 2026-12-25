@@ -1,0 +1,7 @@
+event-preview\evidencias07c2\ui-1797138992179129300
+OK 1920 1080
+OK 1366 768
+OK 768 1024
+OK 390 844
+OK 360 800
+PASS teclado, estados, recarga, zero solicitações de envio e zero erros de console

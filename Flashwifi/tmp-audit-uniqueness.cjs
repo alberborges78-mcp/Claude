@@ -1,0 +1,4 @@
+const fs=require('fs'),path=require('path');
+const roots=['event-preview/nuvem','migrations','previews-isolados'];
+const patterns=/CREATE TABLE.*event_open_registrations|CREATE UNIQUE INDEX|event_cloud_sessions|openWindow|event_open_registrations|phone_mask|email_tag|mac/i;
+for(const root of roots){if(!fs.existsSync(root))continue;const walk=d=>{for(const ent of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,ent.name);if(ent.isDirectory()){if(ent.name==='node_modules'||ent.name==='.git')continue;walk(p)}else if(/\.(mjs|sql|toml)$/.test(ent.name)){const lines=fs.readFileSync(p,'utf8').split(/\r?\n/);const hits=[];lines.forEach((l,i)=>{if(patterns.test(l))hits.push((i+1)+': '+l.trim().slice(0,220))});if(hits.length)console.log('\n### '+p+'\n'+hits.slice(0,80).join('\n'))}}};walk(root)}

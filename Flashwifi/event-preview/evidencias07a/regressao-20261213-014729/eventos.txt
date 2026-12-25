@@ -1,0 +1,20 @@
+✔ CPF e CNPJ tradicionais (3.4687ms)
+✔ centavos, pacote, acréscimos, desconto percentual e desconto fixo (1.9709ms)
+✔ vencimentos em meses curtos, entrada, resto e saldo exato (6.0566ms)
+✔ parciais, duplicidade, atraso, quitação e cancelamento financeiro separado (39.4864ms)
+✔ extenso, sequência anual e CSV (1.3268ms)
+✔ estados, inclusive o último dia do vencimento em Belém (45.0468ms)
+✔ diferença, correção e proteção de valores (1.1159ms)
+✔ cancelados preservam recebido e não aumentam a dívida (3.2329ms)
+✔ rascunho com adiantamento só entra no contratado e na dívida após agendar (2.4249ms)
+✔ meia-noite, fuso, limites e datas (41.0985ms)
+✔ conflitos, início manual, preservação, pausa, retomada e revogação isolada (421.2391ms)
+✔ ativação e encerramento automáticos, duplicação e cancelamento (313.8218ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1130.8532

@@ -1,0 +1,8 @@
+Updated [RELATORIO_PREPARACAO_MIGRACAO_HML_20261221.md](/C:/Users/Alecrim/Claude/Flashwifi/RELATORIO_PREPARACAO_MIGRACAO_HML_20261221.md#continuação-de-21122026--conciliação-e-revisão-da-coordenação) and appended the [checkpoint](/C:/Users/Alecrim/Claude/Flashwifi/IMPLEMENTACAO_CHECKPOINT_20261221.md:329). **The HML migration remains blocked.**
+
+- **Sessions.** Read-only D1 queries matched all six expired grants to six orders and six historical provisioning ACKs. Physical login, current session state, and disconnects still need verification on the HML MikroTik.
+- **Admin and coordination.** `/admin/api/mode` requires Basic authentication with the shared `admin` role. POST also checks same-origin headers and the current revision. The coordinator shares the Pago D1 with the commercial queue. Eventos uses a separate D1, and `EVENT_SHARED_EDGE=false` blocks its `/readiness` check.
+- **Backup.** The file exists, passes SQLite integrity checks, and matches the six remote rows. The final SHA-256 check corrected my earlier update. The measured hash differs from the checkpoint by one digit, so backup verification remains open.
+- **Tests.** The focused run passed 24 checks. `npm test` passed all 136 tests.
+
+Only the two documents changed. No migration, deploy, revocation, session termination, device action, or remote write occurred.

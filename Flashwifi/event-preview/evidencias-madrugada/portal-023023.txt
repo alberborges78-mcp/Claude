@@ -1,0 +1,23 @@
+event-preview/evidencias02/midia-96XC4S
+✔ png (530.2384ms)
+✔ jpeg (478.9713ms)
+✔ webp (450.9955ms)
+✔ Vídeo válido (474.2637ms)
+✔ Dimensões, tipo, conteúdo e quantidade (788.5965ms)
+✔ Recusa MP4 sem Fast Start, longo, com áudio ou fora do tamanho (1906.3592ms)
+✔ Cópia independente, cancelamento e bloqueio de acesso (56.4687ms)
+✔ Correção, deduplicação, expiração e reenvio (25.5441ms)
+✔ Filtros, DDI, todas as páginas, retirada e novo aceite (86.1934ms)
+✔ ACK perdido na revogação exige segunda confirmação (10.8489ms)
+✔ Falha e entrega incerta ficam sem acesso (8.2528ms)
+✔ Alteração do texto exige novo aceite (6.848ms)
+✔ versão distingue a fronteira entre termos e consentimento (65.0716ms)
+✔ autorização em B não transforma recusa em A em contato exportável (36.6478ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4811.3247

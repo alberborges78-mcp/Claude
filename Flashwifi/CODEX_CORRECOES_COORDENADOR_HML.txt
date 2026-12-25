@@ -1,0 +1,9 @@
+Concluí a revisão local do coordenador do FlashWiFi Eventos HML. **`npm.cmd test` passou com 148 testes e zero falhas**, incluindo as suítes comerciais e de Eventos. A reaplicação da migração em SQLite local preservou a modalidade, a revisão, a auditoria e o histórico.
+
+- **Acessos manuais.** Novas concessões só entram e são entregues em Pago. Encerramentos, revogações e ACKs continuam operantes. A troca para Eventos aguarda a confirmação das operações manuais em trânsito.
+- **Pix.** Webhook e reconciliação preservam a confirmação durante Eventos ou indisponibilidade do coordenador. Quando Pago volta, o processamento retoma pela fila existente. Os testes de concorrência, reinicialização e repetição de ACK confirmaram uma única tarefa e um único registro de concessão por pedido.
+- **Auditoria e edge.** As transições e tentativas ficam registradas com horário, revisão, resultado e a conta autenticada `admin`, que é compartilhada. `EVENT_SHARED_EDGE` permanece em `false`. Com o edge indisponível, a tentativa é auditada e Pago permanece na mesma revisão.
+
+Atualizei o [Relatório de preparação da migração HML](C:/Users/Alecrim/Claude/Flashwifi/RELATORIO_PREPARACAO_MIGRACAO_HML_20261221.md) e o [Relatório de correções do coordenador](C:/Users/Alecrim/Claude/Flashwifi/RELATORIO_CODEX_CORRECOES_COORDENADOR_HML.md). Eles registram os requisitos de ativação, a divergência no hash histórico do backup e as pendências da bancada, incluindo a conciliação dos seis ACKs históricos e a prova de consumidor único.
+
+A homologação física segue pendente. O trabalho ficou no workspace local e qualquer etapa remota aguarda sua autorização.

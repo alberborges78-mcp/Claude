@@ -1,0 +1,21 @@
+✔ desligado por padrão, sem transporte (2.8886ms)
+✔ adaptador existente recusa instância errada e telefone sintético, sem POST (3.8596ms)
+✔ simulador mantém sua própria faixa (0.6838ms)
+✔ número diferente, concorrência, confirmação separada e consumo atômico (12.1758ms)
+✔ cinco erros e bloqueio (3.6469ms)
+✔ expiração exata e encerramento antes e durante a consulta (5.3791ms)
+✔ falha segura · wrong (1.5637ms)
+✔ falha segura · GET (45.3428ms)
+✔ falha segura · POST (36.3753ms)
+✔ falha segura · uncertain (3.8891ms)
+✔ falha segura · error (3.1635ms)
+✔ reserva única entre processos e após reinício (322.3248ms)
+✔ HTTP local simulado, sessão, origem, CSRF, rotas e ausência de vazamentos (173.8539ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 821.3989

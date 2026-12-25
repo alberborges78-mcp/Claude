@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flash WiFi · Convidado</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/guest.css">
+<main>
+<header><b>FLASH<span> WIFI</span></b><small>SIMULAÇÃO LOCAL</small></header>
+<section id="land" aria-label="Carrossel do evento">
+<svg viewBox="0 0 480 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#171e50"/><stop offset=".6" stop-color="#8b5172"/><stop offset="1" stop-color="#ff9e56"/></linearGradient>
+<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#2b6587"/><stop offset="1" stop-color="#0a1c34"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0h480v160H0z"/>
+<circle fill="#ffcd77" cx="341" cy="87" r="32"/>
+<path fill="#423157" d="M0 71Q90 40 182 91Q245 62 330 104Q406 48 480 62V135H0"/>
+<path fill="#191f41" d="M0 70L68 83L90 72L157 105L186 90L253 103L267 98L320 104L402 82L480 96V120H0"/>
+<path fill="url(#sea)" d="M0 107H480V160H0z"/>
+<path stroke="#f7b465" d="M300 111h67m-55 4h34m-27 4h44m-31 4h21m-38 7h25m3 5h16m-42 4h16m2 6h21"/>
+<path fill="#071728" d="M412 116l37-1-9 5h-25zM430 113V76l-16 37zm3-29v29h13z"/>
+<path fill="none" stroke="#99f6ff" d="M204 121h44m-73 14h37m48-5h17m145 0h36m-221 15h28"/>
+<g fill="#ffefc8"><circle cx="252" cy="24" r="1"/><circle cx="386" cy="20" r="1"/><circle cx="418" cy="49" r="1.2"/><circle cx="292" cy="47" r="1"/></g>
+</svg>
+<div id="fallback">FLASH<span> WIFI</span></div><div id="frame"></div>
+<nav aria-label="Mídias do evento"></nav>
+</section>
+<article><img hidden id="brand" alt="Logomarca do evento"><h1 id="name"></h1><p id="remaining"></p>
+<p class="chip" id="time"></p>
+<h2 id="title">Carregando evento…</h2>
+<p id="info"></p>
+<form id="join" hidden>
+<label>Nome completo<input autocomplete="off" name="name" required maxlength="80" placeholder="Exemplo de Convidado"></label>
+<label>WhatsApp fictício<input type="tel" name="phone" required maxlength="21" placeholder="(91) 99000-0001"></label>
+<button type="button" id="fill">Usar exemplo fictício</button>
+<label class="choice"><input name="terms" type="checkbox" required><span id="terms"></span></label>
+<label class="choice"><input name="marketing" type="checkbox"><span id="consent"></span></label>
+<button class="primary">ACESSAR INTERNET GRATUITAMENTE</button>
+</form>
+<form id="verify" hidden>
+<button type="button" id="inbox">Abrir mensagem simulada</button>
+<button type="button" id="correct">Corrigir WhatsApp</button><output id="msg" hidden></output>
+<label>Código de 6 dígitos<input name="code" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" required maxlength="6" placeholder="000000"></label>
+<div class="row"><span id="ttl"></span><span id="tries"></span></div>
+<button class="primary">Confirmar e conectar</button>
+<button type="button" id="resend">Reenviar código</button>
+</form>
+<p role="alert" id="error"></p>
+</article>
+<footer>Ambiente de teste · Nenhuma mensagem real é enviada.<br>Use apenas os dados fictícios da demonstração.</footer>
+</main>
+<script type="module" src="/guest.js"></script>
+</html>
+
+

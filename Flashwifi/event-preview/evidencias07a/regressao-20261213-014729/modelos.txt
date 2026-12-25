@@ -1,0 +1,50 @@
+✔ Ausência, leitura corrompida e armazenamento somente leitura sem restauração implícita (17.5709ms)
+✔ Valores em centavos, revisão concorrente e rejeição de adulteração (10.5999ms)
+✔ Parcelas antigas e pagamento anteriores permanecem congelados por UUID (8.5146ms)
+✔ Cancelados preservam recebidos sem inflar saldo nem contratado (67.3727ms)
+✔ Desligado por padrão, finalidade exclusiva e destinatário de demonstração (4.2257ms)
+✔ Dois formatos de confirmação e respostas ambíguas (2.4568ms)
+✔ Transporte pendente, deduplicação, consumo único e sem marketing (142.038ms)
+✔ desconectada sem repetição automática (11.1656ms)
+✔ timeout sem repetição automática (135.7618ms)
+✔ incerta sem repetição automática (8.1771ms)
+✔ recusada sem repetição automática (6.6678ms)
+✔ Expiração, reenvio, limite e cinco erros (39.137ms)
+✔ Entrega tardia não reativa desafio substituído (32.4652ms)
+✔ Origem, painel restrito, projeção e suspensão (848.4872ms)
+✔ Isolamento, pausa antes da primeira visita, vínculo e reinício (283.2399ms)
+event-preview/evidencias02/midia-fehagg
+✔ png (863.7233ms)
+✔ jpeg (456.8743ms)
+✔ webp (541.7786ms)
+✔ Vídeo válido (533.9693ms)
+✔ Dimensões, tipo, conteúdo e quantidade (852.3298ms)
+✔ Recusa MP4 sem Fast Start, longo, com áudio ou fora do tamanho (1795.8786ms)
+✔ Cópia independente, cancelamento e bloqueio de acesso (125.0952ms)
+✔ Correção, deduplicação, expiração e reenvio (33.3747ms)
+✔ Filtros, DDI, todas as páginas, retirada e novo aceite (119.4712ms)
+✔ ACK perdido na revogação exige segunda confirmação (21.3484ms)
+✔ Falha e entrega incerta ficam sem acesso (13.1203ms)
+✔ Alteração do texto exige novo aceite (13.4923ms)
+✔ Transporte fail (139.6714ms)
+✔ Transporte uncertain (9.5871ms)
+✔ Transporte delay (7.287ms)
+✔ Transporte duplicate (6.6446ms)
+✔ Vínculo, uso único e corrida na confirmação (9.6279ms)
+✔ Reenvio e validade exata (8.489ms)
+✔ Limites por dispositivo e por telefone (17.9563ms)
+✔ Ticket curto renovado apenas com contexto atual do simulador (68.1275ms)
+✔ Eventos simultâneos por rede e equipamento, reconexão e revogação individual (33.286ms)
+✔ Prioridade pago (9.4355ms)
+✔ Prioridade manual (7.7088ms)
+✔ Fila atrasada e troca de contexto antes da concessão (10.0942ms)
+✔ Perda de ACK e vencimento local com agente e nuvem fora (12.2588ms)
+✔ Suspensão preserva sessão e impede nova entrada (15.1328ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5639.2946

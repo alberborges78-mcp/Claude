@@ -1,0 +1,15 @@
+Iniciando chromium (limite de 60 segundos)...
+chromium iniciado em 0.00 s.
+chromium indisponível após 0.00 s (RuntimeError).
+Iniciando chrome (limite de 60 segundos)...
+chrome iniciado em 0.00 s.
+test_falha_contexto_fecha_so_perfil_proprio (__main__.Abertura.test_falha_contexto_fecha_so_perfil_proprio) ... ok
+test_ordem_prazo_e_sigilo (__main__.Abertura.test_ordem_prazo_e_sigilo) ... ok
+Iniciando edge (limite de 60 segundos)...
+edge iniciado em 0.00 s.
+test_selecao_explicita (__main__.Abertura.test_selecao_explicita) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.009s
+
+OK

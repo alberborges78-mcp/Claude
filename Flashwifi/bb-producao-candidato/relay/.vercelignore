@@ -1,0 +1,7 @@
+.env*
+.vercel/
+*.log
+*.test.mjs
+*.pfx
+*.pem
+*.key

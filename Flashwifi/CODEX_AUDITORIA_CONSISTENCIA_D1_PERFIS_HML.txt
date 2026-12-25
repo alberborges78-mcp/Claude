@@ -1,0 +1,7 @@
+Concluí a auditoria local, criei o [relatório de consistência D1 e perfis HML](/C:/Users/Alecrim/Claude/Flashwifi/RELATORIO_AUDITORIA_CONSISTENCIA_D1_E_PERFIS_HML.md) e atualizei o [checkpoint](/C:/Users/Alecrim/Claude/Flashwifi/CHECKPOINT_FLASHWIFI_EVENTOS_20261222.md). **O parecer mantém a ativação coordenada bloqueada.**
+
+- **Perfil BB.** `wrangler.bb.preview.toml` declara o mesmo Worker e o mesmo D1 Pago. Como omite o controle de modalidade e os bindings de Eventos, checkout, fila comercial e concessões manuais seguem o fluxo legado, inclusive com Eventos ou drenagem registrados no banco.
+- **Consistência entre bancos.** A troca de modalidade e sua auditoria são atômicas no D1 Pago. Os efeitos no D1 Eventos são gravados separadamente. Uma falha pode deixar `busy` preso ou um efeito remoto sem confirmação, e o readiness deixa pendências e alguns vínculos fora da verificação.
+- **Recuperação.** O relatório mapeia ACK, retry, reinício, filas duráveis e caminhos públicos. Também define como conciliar efeitos incertos e ensaiar a restauração dos dois bancos. O hash medido do backup Pago diverge do registro histórico, e falta evidência de um ponto de recuperação correspondente para Eventos.
+
+A revisão ficou restrita aos arquivos locais. Apenas os dois documentos foram alterados. A configuração publicada e o estado físico continuam sem verificação nesta etapa.

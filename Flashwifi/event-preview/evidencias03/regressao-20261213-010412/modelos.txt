@@ -1,0 +1,37 @@
+✔ Origem, painel restrito, projeção e suspensão (758.3626ms)
+✔ Isolamento, pausa antes da primeira visita, vínculo e reinício (365.1276ms)
+event-preview/evidencias02/midia-TLWqpj
+✔ png (899.6729ms)
+✔ jpeg (543.6756ms)
+✔ webp (498.2885ms)
+✔ Vídeo válido (529.7116ms)
+✔ Dimensões, tipo, conteúdo e quantidade (996.8217ms)
+✔ Recusa MP4 sem Fast Start, longo, com áudio ou fora do tamanho (1621.6394ms)
+✔ Cópia independente, cancelamento e bloqueio de acesso (83.9651ms)
+✔ Correção, deduplicação, expiração e reenvio (35.1481ms)
+✔ Filtros, DDI, todas as páginas, retirada e novo aceite (133.0416ms)
+✔ ACK perdido na revogação exige segunda confirmação (29.3851ms)
+✔ Falha e entrega incerta ficam sem acesso (13.6771ms)
+✔ Alteração do texto exige novo aceite (29.3742ms)
+✔ Transporte fail (81.6658ms)
+✔ Transporte uncertain (7.4984ms)
+✔ Transporte delay (10.9483ms)
+✔ Transporte duplicate (8.0729ms)
+✔ Vínculo, uso único e corrida na confirmação (14.8961ms)
+✔ Reenvio e validade exata (8.3293ms)
+✔ Limites por dispositivo e por telefone (19.7623ms)
+✔ Ticket curto renovado apenas com contexto atual do simulador (87.9614ms)
+✔ Eventos simultâneos por rede e equipamento, reconexão e revogação individual (56.6267ms)
+✔ Prioridade pago (14.5514ms)
+✔ Prioridade manual (11.4056ms)
+✔ Fila atrasada e troca de contexto antes da concessão (15.5976ms)
+✔ Perda de ACK e vencimento local com agente e nuvem fora (25.9881ms)
+✔ Suspensão preserva sessão e impede nova entrada (44.8918ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5384.2235

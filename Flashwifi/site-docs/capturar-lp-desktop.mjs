@@ -1,0 +1,13 @@
+import { writeFile } from 'node:fs/promises';
+const targets=await (await fetch('http://127.0.0.1:9333/json/list')).json();
+const target=targets.find(x=>x.type==='page'&&x.webSocketDebuggerUrl);
+const ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});
+let id=0;const p=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id&&p.has(m.id)){p.get(m.id)(m);p.delete(m.id);}};
+const send=(method,params={})=>new Promise(resolve=>{const n=++id;p.set(n,resolve);ws.send(JSON.stringify({id:n,method,params}));});
+await send('Page.enable');await send('Emulation.setDeviceMetricsOverride',{width:1440,height:950,deviceScaleFactor:1,mobile:false});
+await send('Page.navigate',{url:'https://flashwifi.sevenservicos-ap.com.br/?visual-check=desktop'});
+await new Promise(r=>setTimeout(r,2000));
+const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+await writeFile('C:\\Users\\Alecrim\\Claude\\Flashwifi\\site-docs\\diagnostico-lp-desktop.png',Buffer.from(shot.result.data,'base64'));
+const result=await send('Runtime.evaluate',{expression:"({width:innerWidth,height:innerHeight,animations:getComputedStyle(document.querySelector('.hero-signal')).animationName,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,scroll:scrollY})",returnByValue:true});
+console.log(JSON.stringify(result.result?.result?.value));ws.close();

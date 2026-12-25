@@ -1,0 +1,9 @@
+C:\Users\Alecrim\Claude\Flashwifi\event-preview\evidencias1213\web-20261213-002821-631717
+guest_test {'guest': 'http://127.0.0.1:54860', 'admin': 'http://127.0.0.1:54861', 'pid': 41700}
+PASS portal, campos públicos, isolamento, carrossel, retomada, limites, pausa, conexão e fim
+
+
+contacts_test {'guest': 'http://127.0.0.1:59895', 'admin': 'http://127.0.0.1:59896', 'pid': 32440}
+PASS contatos únicos, recusa, retirada sem desconexão, novo aceite explícito, histórico, CSV integral filtrado, fórmulas, encerramento
+
+

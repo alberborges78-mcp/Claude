@@ -1,0 +1,262 @@
+✔ meia-noite, fuso, limites e datas (35.9436ms)
+✔ conflitos, início manual, preservação, pausa, retomada e revogação isolada (389.9359ms)
+✔ ativação e encerramento automáticos, duplicação e cancelamento (305.1998ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 740.9749
+✔ CPF e CNPJ tradicionais (1.7211ms)
+✔ centavos, pacote, acréscimos, desconto percentual e desconto fixo (1.1061ms)
+✔ vencimentos em meses curtos, entrada, resto e saldo exato (5.0432ms)
+✔ parciais, duplicidade, atraso, quitação e cancelamento financeiro separado (30.6349ms)
+✔ extenso, sequência anual e CSV (1.5249ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 49.9184
+✔ estados, inclusive o último dia do vencimento em Belém (34.1815ms)
+✔ diferença, correção e proteção de valores (0.7958ms)
+✔ cancelados preservam recebido e não aumentam a dívida (2.095ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 49.0685
+✔ webhook sem id externo confirma somente o valor pago e enfileira uma vez (56.3575ms)
+✔ acesso expirado não aparece ativo e o comprovante continua disponível (6.0309ms)
+✔ a janela de compra não é reiniciada para o mesmo aparelho ao recarregar o portal (7.5515ms)
+✔ ACK repetido mantém o vencimento reportado pelo roteador (9.2939ms)
+✔ criação do Pix usa preço do servidor e a mesma cobrança em uma retomada (10.1242ms)
+✔ webhook sem assinatura válida não consulta o Mercado Pago (6.6022ms)
+✔ reconciliação confirma Pix sem webhook e mantém uma única tarefa se o webhook chegar depois (9.7676ms)
+✔ consulta concorrente ou repetida não chama o provedor dentro do intervalo (6.4275ms)
+✔ pedido divergente e indisponibilidade do provedor preservam o pagamento pendente (7.5293ms)
+✔ admin protects the editor and updates the public plan without rewriting an existing order (15.5083ms)
+✔ envia APRO somente ao aparelho configurado no Worker de homologação (24.4107ms)
+✔ a sessão nova do iPhone de bancada reabre o checkout antes do intervalo normal (7.2911ms)
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 1, failures: 0 }
+pix_reconciliation_scheduled { candidates: 0, confirmed: 0, failures: 0 }
+✔ conciliação agendada confirma o Pix e enfileira uma vez sem chamada do portal (7.7396ms)
+✔ BB cria Pix de 300 segundos e retoma o mesmo txid sem ampliar o prazo (9.7406ms)
+✔ BB recupera cobrança após perda da resposta sem criar uma segunda cobrança (8.2847ms)
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+pix_reconciliation_scheduled { candidates: 1, confirmed: 1, failures: 0 }
+pix_reconciliation_scheduled { candidates: 0, confirmed: 0, failures: 0 }
+✔ BB confirma pelo banco somente txid, chave e valor correspondentes e enfileira uma vez (19.7331ms)
+✔ BB exige ambiente explícito e certificado antes de reservar uma cobrança (5.429ms)
+pix_reconciliation_scheduled { candidates: 1, confirmed: 0, failures: 0 }
+✔ BB não consulta referências sandbox usando ambiente de produção (6.5785ms)
+✔ BB não recria cobrança quando pedidos iguais são recebidos ao mesmo tempo (10.7155ms)
+✔ BB não cria Pix depois de encerrar o prazo de um pedido sem cobrança no banco (7.7605ms)
+✔ BB não usa Mercado Pago para criar cobrança antiga sem vínculo ao trocar o provedor (5.0271ms)
+pix_reconciliation_scheduled { candidates: 1, confirmed: 1, failures: 0 }
+✔ BB aceita UUID em maiúsculas usando o mesmo txid canônico (7.2722ms)
+✔ BB rejeita cobrança recuperada com prazo diferente de 300 segundos (7.5699ms)
+pix_reconciliation_scheduled { candidates: 1, confirmed: 1, failures: 0 }
+✔ BB trata UUIDs com caixas diferentes como um único pedido entre aparelhos (8.9211ms)
+✔ BB recusa redirecionamento do OAuth sem confirmar pagamento (6.9105ms)
+✔ BB recusa redirecionamento da API Pix sem liberar acesso (6.8084ms)
+✔ BB relay creates and resumes the same txid without direct certificate or credentials (7.4066ms)
+✔ BB relay rejects missing secret, arbitrary hosts and production before reservation (25.5304ms)
+✔ BB relay failure never falls back or confirms payment (6.1847ms)
+pix_reconciliation_scheduled { candidates: 1, confirmed: 1, failures: 0 }
+pix_reconciliation_scheduled { candidates: 0, confirmed: 0, failures: 0 }
+✔ BB relay confirms a bank payment and enqueues exactly once (8.1973ms)
+✔ legacy Mercado Pago creation failure keeps the documented 502 response (6.3583ms)
+✔ production delegates only the bank token and app key to the isolated relay (6.6222ms)
+✔ BB sem recebimento libera outro checkout apos vencer e mantem historico (15.6239ms)
+pix_reconciliation_scheduled { candidates: 5, confirmed: 1, failures: 0 }
+✔ cron prioriza Pix atual pago quando existem cinco cobran?as antigas sem consulta (9.2347ms)
+✔ checkout email is recorded once and the CSV is private and filterable (11.5541ms)
+✔ dashboard protege telemetria, calcula deltas e ignora reinício da RB (10.2015ms)
+✔ dashboard soma Pix confirmados e protege a exportação (8.2272ms)
+✔ acesso manual exige administrador, confirma pela RB, encerra e libera prioridade ao Pix (15.9195ms)
+✔ cancelamento administrativo de acesso pendente não chega ao roteador (6.0546ms)
+✔ Visão geral salva nome do ativo com autenticação e preserva a telemetria (10.7232ms)
+✔ carrossel: autenticacao, publicacao atomica, capa e intervalo de video (13.813ms)
+✔ host institucional Flash Wi-Fi entrega a LP na raiz e mantém assets relativos (5.5376ms)
+✔ host institucional Flash Wi-Fi não expõe rotas administrativas ou APIs (5.0742ms)
+✔ host do captive portal mantém a raiz operacional sem rewrite institucional (4.871ms)
+ℹ tests 44
+ℹ suites 0
+ℹ pass 44
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 501.9413
+worker.test.mjs exit 0
+✔ unauthorized callers cannot initiate bank calls (30.9308ms)
+✔ sandbox creates a fixed 300 second charge through authenticated TLS (4.778ms)
+✔ GET preserves the txid and never sends a creation body (1.22ms)
+✔ rejects invalid contract {"method":"DELETE","txid":"FW123e4567e89b42d3a456426614174000","amount":"1.00"} (0.8783ms)
+✔ rejects invalid contract {"method":"PUT","txid":"bad","amount":"1.00"} (1.0427ms)
+✔ rejects invalid contract {"method":"PUT","txid":"FW123e4567e89b12d3a456426614174000","amount":"1.00"} (0.8441ms)
+✔ rejects invalid contract {"method":"PUT","txid":"FW123e4567e89b42d3a456426614174000","amount":"0.00"} (0.7254ms)
+✔ rejects invalid contract {"method":"PUT","txid":"FW123e4567e89b42d3a456426614174000","amount":"-1.00"} (0.6112ms)
+✔ rejects invalid contract {"method":"PUT","txid":"FW123e4567e89b42d3a456426614174000","amount":"1e3"} (2.1227ms)
+✔ rejects invalid contract {"method":"PUT","txid":"FW123e4567e89b42d3a456426614174000","amount":"1.001"} (0.9333ms)
+✔ rejects invalid contract {"method":"PUT","txid":"FW123e4567e89b42d3a456426614174000","amount":"1.00","url":"https://evil.invalid"} (0.6074ms)
+✔ rejects invalid contract {"method":"PUT","txid":"FW123e4567e89b42d3a456426614174000","amount":"100000000.00"} (0.4636ms)
+✔ rejects oversized bodies before bank calls (0.7195ms)
+✔ refuses production and incomplete configuration (0.9821ms)
+✔ upstream redirects are rejected and do not become relay redirects (0.6382ms)
+✔ bank 404 remains a 404 for Worker recovery by txid (0.7374ms)
+✔ network failures do not expose secrets or exception messages (1.4948ms)
+✔ non JSON bank response is rejected (0.7317ms)
+✔ bank rejection is diagnosable without exposing configured secrets (1.5835ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 66.1728
+webhook-relay/relay.test.mjs exit 0
+Portal exibe QR local e comprovante de 5 minutos a partir das respostas da API.
+portal.test.cjs exit 0
+Valor por acesso R$ 10.00 => 28 acessos
+Valor por acesso R$ 5.00 => 56 acessos
+PASS: live input and target-cent calculation are present
+testar-calculo-acessos.mjs exit 0
+✔ isolamento, UTC, fuso e agenda idempotente (39.0701ms)
+✔ identidade, consentimento opcional, retirada e dados de auditoria (11.2439ms)
+✔ erros, cinco tentativas, expiração exata e vínculo (4.5677ms)
+✔ reenvio e limites separados por número e aparelho (4.5498ms)
+✔ provedor fora e entrega incerta não liberam (4.1602ms)
+✔ confirmações concorrentes e repetição (4.708ms)
+✔ reinício, token antigo, ACK perdido, falha temporária e repetição (5.5486ms)
+✔ observação física simulada separada, encerramento antecipado (6.8829ms)
+✔ prazo absoluto sem consumidor e descarte de reserva (6.6711ms)
+✔ preserva paid e prioriza revogação (7.1621ms)
+✔ preserva manual e prioriza revogação (7.4599ms)
+✔ janela proposta limitada ao fim sem concessão (3.477ms)
+✔ troca de IP invalida contexto antes da confirmação e antes da execução (5.2727ms)
+✔ falha persistente termina em revisão e limpeza (6.294ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 126.9923
+event-lab/lab.test.mjs exit 0
+{"n":50,"resends":0,"size":10,"lanes":2,"ms":47.6,"perSec":1051.2,"sent":[14.3,21.8,22.6],"ack":[12.9,13.6,13.8],"errors":0,"duplicates":0}
+{"n":100,"resends":0,"size":10,"lanes":2,"ms":92.2,"perSec":1084.4,"sent":[16.4,33.7,35.1],"ack":[28.4,30,30.3],"errors":0,"duplicates":0}
+{"n":250,"resends":0,"size":10,"lanes":2,"ms":263,"perSec":950.6,"sent":[44.6,85.4,88.9],"ack":[90,111,112.6],"errors":0,"duplicates":0}
+{"n":500,"resends":0,"size":10,"lanes":2,"ms":699,"perSec":715.4,"sent":[113.1,216.2,226.3],"ack":[229,312.8,328.6],"errors":0,"duplicates":0}
+{"n":500,"resends":100,"size":10,"lanes":2,"ms":768.3,"perSec":650.8,"sent":[164.9,279.6,290.5],"ack":[246,327.4,334.8],"errors":0,"duplicates":0}
+{"n":500,"resends":0,"size":1,"lanes":1,"ms":2970.1,"perSec":168.3,"sent":[101.9,198.9,207.9],"ack":[1381.1,2502.1,2599.2],"errors":0,"duplicates":0}
+{"n":500,"resends":0,"size":10,"lanes":1,"ms":696.6,"perSec":717.8,"sent":[108.7,208.7,216.5],"ack":[242.3,337.8,344.9],"errors":0,"duplicates":0}
+event-lab/load.mjs exit 0
+Limpeza Hotspot: HTTP 400 em /rest/ip/hotspot/user/*1
+python exit 0
+bb_payment_failed {
+  reason: 'transport_or_response_error',
+  name: 'TypeError',
+  detail: 'network unavailable'
+}
+bb_payment_failed {
+  reason: 'bb_charge_http_404',
+  name: 'Error',
+  detail: 'bb_charge_http_404'
+}
+bb_payment_failed {
+  reason: 'bb_oauth_http_302',
+  name: 'Error',
+  detail: 'bb_oauth_http_302'
+}
+bb_payment_failed {
+  reason: 'bb_charge_http_302',
+  name: 'Error',
+  detail: 'bb_charge_http_302'
+}
+bb_payment_failed {
+  reason: 'bb_charge_http_502',
+  name: 'Error',
+  detail: 'bb_charge_http_502'
+}
+mercadopago_order_creation_failed { status: 400, codes: [ 'provider_failure' ] }
+bb_payment_failed {
+  reason: 'bb_charge_http_502',
+  name: 'Error',
+  detail: 'bb_charge_http_502'
+}
+bb_relay_upstream_failed
+bb_relay_upstream_failed
+C:\Python314\Lib\tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 400: 'bad'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+OK
+Participantes + auditoria 321
+contrato 4 A4 17485
+aditivo 4 A4 17679
+termo 1 A4 3787
+recibo 1 A4 3187
+quitacao 1 A4 3205
+contrato-pf 4 A4 17517
+PASS interfaces, documentos, caixa, regressões e cinco dimensões
+PASS imagens, atalho de exemplo, concorrencia, edicao simulada, 20 eventos, filtros e ressalvas
+PASS reinicio servidor http://127.0.0.1:4251 UUID, contrato, recibo, edicao, correcao e auditoria
+PASS contrato, recebimento e recibo anteriores; mesmo nome com UUID diferente ficou pendente
+A4 [b'/MediaBox [0 0 594.95996 841.91998]']
+PASS navegador, fluxos, isolamento HTTP, teclado, filtros, persistencia, midias, A4
+FLASH WIFI
+Visão geral
+Clientes e acessos
+EVENTOS
+Visão geral
+Meus eventos
+Contratos
+Participantes
+Auditoria
+Relatório de recebimentos
+Vendas e financeiro
+Editar planos
+EVENTOS / DADOS SIMULADOS
+Visão geral
++ NOVO EVENTO
+Eventos ativos
+1
+Participantes conectados
+43
+Participantes autenticados
+63
+Contatos para marketing
+42
+Ativo
+America/Belem
+Festival das Águas
+
+Horizonte Produções
+
+Tempo restante
+02:39:08
+Estação das Docas · Belém
+FlashWiFi Evento
+console []

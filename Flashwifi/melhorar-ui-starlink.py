@@ -1,0 +1,24 @@
+from pathlib import Path
+import shutil
+p=Path('starlink-ui.mjs'); s=p.read_text(encoding='utf-8')
+if not Path('starlink-ui.mjs.before-professional').exists(): shutil.copy2(p,'starlink-ui.mjs.before-professional')
+old='<div class="grid"><div class="panel"><h2>Resultado do ciclo selecionado</h2><p>Pix confirmado: <strong id="sl-revenue">—</strong></p><p>Starlink (inclui espera se aplicável): <strong id="sl-cost">—</strong></p><p>Outras despesas: <strong id="sl-other">—</strong></p><p>Resultado estimado: <strong id="sl-profit">—</strong></p><small>Não inclui tributos ou custos não registrados. Sem ativação registrada, considera apenas o modo de espera.</small></div><div class="panel"><h2>Registrar despesa</h2><form id="sl-expense" class="tools manual-filters"><label>Data<input type="date" id="sl-exp-date" required></label><label>Descrição<input id="sl-desc" maxlength="160" required></label><label>Valor (R$)<input id="sl-amount" type="number" min=".01" step=".01" required></label><button class="primary">Adicionar</button></form><div class="scroll"><table><tbody id="sl-expenses"></tbody></table></div></div></div>'
+new='<section class="panel sl-result"><div class="sl-result-head"><div><span class="sl-eyebrow">PREVISÃO FINANCEIRA</span><h2>Resultado do ciclo selecionado</h2><small>Valores estimados com base nos registros deste ciclo.</small></div><div class="sl-total"><span>Valor aproximado a pagar</span><strong id="sl-payable">—</strong><small id="sl-payable-note">Estimativa Starlink + despesas</small></div></div><div class="sl-breakdown"><div class="sl-metric"><span>Receita Pix confirmada</span><strong id="sl-revenue">—</strong></div><div class="sl-metric"><span>Starlink / Modo de espera</span><strong id="sl-cost">—</strong></div><div class="sl-metric"><span>Despesas adicionais</span><strong id="sl-other">—</strong></div><div class="sl-metric sl-profit"><span>Resultado operacional estimado</span><strong id="sl-profit">—</strong></div></div><small class="sl-disclaimer">Estimativa, não representa cobrança confirmada. Não inclui tributos ou custos ainda não registrados.</small></section><section class="panel sl-expense-panel"><div class="panel-head"><div><h2>Despesas do ciclo</h2><small>Adicione ou remova lançamentos operacionais.</small></div></div><form id="sl-expense" class="tools manual-filters sl-expense-form"><label>Data<input type="date" id="sl-exp-date" required></label><label>Descrição<input id="sl-desc" maxlength="160" placeholder="Ex.: combustível, energia" required></label><label>Valor (R$)<input id="sl-amount" type="number" min=".01" step=".01" placeholder="0,00" required></label><button class="primary" type="submit">＋ Adicionar</button></form><div class="scroll"><table class="sl-expense-table"><thead><tr><th>Data</th><th>Descrição</th><th>Valor</th><th>Ação</th></tr></thead><tbody id="sl-expenses"></tbody></table></div></section>'
+assert s.count(old)==1,('layout anchor',s.count(old))
+s=s.replace(old,new)
+old='update("sl-revenue",money(revenue));update("sl-cost",cost===null?"Renovação a conferir":money(cost));update("sl-other",money(other));update("sl-profit",cost===null?"Pendente de conferência":money(revenue-cost-other));'
+new='update("sl-revenue",money(revenue));update("sl-cost",cost===null?"Renovação a conferir":money(cost));update("sl-other",money(other));update("sl-profit",cost===null?"Pendente de conferência":money(revenue-cost-other));update("sl-payable",cost===null?"A conferir":money(cost+other));update("sl-payable-note",c&&c.actual_cents!==null?"Cobrança real informada + despesas":"Estimativa Starlink + despesas registradas");'
+assert s.count(old)==1
+s=s.replace(old,new)
+old='tableRows("sl-expenses",expenses.map(e=>[slDate(e.expense_date),e.description,money(e.amount_cents)]),3,"Sem despesas no ciclo");'
+new='tableRows("sl-expenses",expenses.map(e=>{const action=actionButton("− Remover",()=>{if(confirm("Remover a despesa \\""+e.description+"\\"?"))slPost({action:"delete_expense",id:e.id});});return [slDate(e.expense_date),e.description,money(e.amount_cents),action];}),4,"Sem despesas no ciclo");'
+assert s.count(old)==1
+s=s.replace(old,new)
+p.write_text(s,encoding='utf-8')
+p=Path('starlink-costs.mjs'); s=p.read_text(encoding='utf-8')
+if not Path('starlink-costs.mjs.before-professional').exists(): shutil.copy2(p,'starlink-costs.mjs.before-professional')
+old='}else if(b.action==="expense"){'
+new='}else if(b.action==="delete_expense"){\n if(typeof b.id!=="string"||!b.id.trim()||b.id.length>80)return json({error:"invalid_expense_id"},400);\n const result=await db.prepare("DELETE FROM operational_expenses WHERE id=?").bind(b.id).run();\n if(!result.meta?.changes)return json({error:"expense_not_found"},404);\n }else if(b.action==="expense"){'
+assert s.count(old)==1
+p.write_text(s.replace(old,new),encoding='utf-8')
+print('UI and expense deletion endpoint updated.')

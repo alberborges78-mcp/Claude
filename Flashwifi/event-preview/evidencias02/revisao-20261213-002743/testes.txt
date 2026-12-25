@@ -1,0 +1,23 @@
+✔ Origem, painel restrito, projeção e suspensão (527.5906ms)
+✔ Isolamento, pausa antes da primeira visita, vínculo e reinício (275.7946ms)
+event-preview/evidencias02/midia-TBKHTz
+✔ png (603.6226ms)
+✔ jpeg (447.8946ms)
+✔ webp (464.7355ms)
+✔ Vídeo válido (511.1121ms)
+✔ Dimensões, tipo, conteúdo e quantidade (755.0216ms)
+✔ Recusa MP4 sem Fast Start, longo, com áudio ou fora do tamanho (1593.0278ms)
+✔ Cópia independente, cancelamento e bloqueio de acesso (92.1807ms)
+✔ Correção, deduplicação, expiração e reenvio (42.2793ms)
+✔ Filtros, DDI, todas as páginas, retirada e novo aceite (96.6598ms)
+✔ ACK perdido na revogação exige segunda confirmação (13.02ms)
+✔ Falha e entrega incerta ficam sem acesso (9.1283ms)
+✔ Alteração do texto exige novo aceite (8.4702ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4666.3244

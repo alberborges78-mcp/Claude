@@ -1,0 +1,5 @@
+{
+  "captive": $(if logged-in == 'yes')false$(else)true$(endif),
+  "user-portal-url": "https://vai.sevenservicos-ap.com.br/",
+  "can-extend-session": false
+}

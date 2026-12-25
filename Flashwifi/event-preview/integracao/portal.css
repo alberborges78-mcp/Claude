@@ -1,0 +1,15 @@
+#land.custom:after,#land.custom svg,#land.custom #fallback{display:none}
+#land #frame{position:absolute;inset:0;width:100%;height:100%}
+#frame>*{display:block;width:100%;height:100%;object-fit:contain;animation:entrar .35s ease}
+@keyframes entrar{from{opacity:.35}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#frame>*{animation:none}}
+#brand{max-height:62px;max-width:48%;object-fit:contain;margin-bottom:10px}
+#name{margin:2px 0 10px;color:#6ae5f2;overflow-wrap:anywhere}
+#land nav{background:#06142996;border-radius:12px;padding:0 6px}
+#land nav:empty{display:none}
+#fallback{font-weight:850;font-size:24px;color:#ffb341}
+#fallback span{color:#5fe8ef}
+#correct{margin:12px 0;color:#64eaf2}
+article{overflow-wrap:anywhere}
+#remaining{color:#83f1b8}
+#join .primary{font-size:14px}

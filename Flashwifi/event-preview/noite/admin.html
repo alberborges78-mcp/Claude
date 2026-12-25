@@ -1,0 +1,12 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Contatos · FlashWiFi</title>
+<link rel="stylesheet" href="/admin.css"><script src="/admin.js" defer></script>
+<header><strong>FLASH<span> WIFI</span></strong> / Eventos · Administração simulada</header>
+<main><details><summary>Controle do festival · <span id="phase"></span></summary>
+<p>Somente simulação. O relógio e o encerramento afetam todos os convidados deste processo.</p>
+<div id="controls"><button value="pause">Suspender entradas</button><button value="resume">Retomar</button><button value="minute">+1 min</button><button value="expire">+3 min</button><button value="deadline">Ir ao fim</button><button value="close">Encerrar agora</button></div></details>
+<h1>Contatos</h1><p>Dados fictícios · Só autorizações ativas entram no CSV. A retirada preserva a conexão.</p>
+<form><label>Nome ou telefone<input name="q" type="search"></label><label>Evento<select name="event"></select></label>
+<label>Marketing<select name="status"><option value="">Todos</option><option>Autorizado</option><option>Recusado</option><option>Retirado</option></select></label>
+<button class="main">Pesquisar</button><button type="reset">Mostrar todos</button><button type="button" id="csv">Exportar CSV</button></form>
+<section><div id="rows"></div><footer><button id="prev">Anterior</button><span id="count" aria-live="polite"></span><button id="next">Próxima</button></footer></section>
+<p role="alert"></p><dialog><button id="exit">Fechar</button><h2>Histórico</h2><div id="history"></div></dialog></main></html>

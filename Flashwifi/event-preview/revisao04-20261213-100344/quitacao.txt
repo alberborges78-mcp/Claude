@@ -1,0 +1,12 @@
+C:\Users\Alecrim\Claude\Flashwifi\event-preview\evidencias03\quitacao-npeono9r
+Abrindo atalho local...
+Autenticando...
+Verificando caixa
+Conferido na mesma aba: Relatório de recebimentos
+Verificando contratos
+Conferido na mesma aba: Contratos
+aberto Vencido 0,00 1.500,00
+parcial Vencido 500,00 1.000,00
+quitado Quitado 1.500,00 0,00
+reaberto Quitado 1.500,00 0,00
+PASS quitação, filtros e PDF

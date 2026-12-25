@@ -1,0 +1,7 @@
+Implementei localmente o `verify-v1` para a verificação de códigos de convidados. O portal gera um `operation_id` antes do envio. O D1 Pago registra a ocupação por operação, e o D1 Eventos deduplica o consumo do código e a criação da sessão no mesmo lote. Após perda de resposta ou reinício, a ocupação só é liberada com uma decisão persistida no receptor. Ocupações legadas sem ID continuam bloqueando a troca.
+
+O protocolo está desabilitado nos manifestos. A deduplicação foi demonstrada em SQLite para a verificação. A ativação coordenada segue pendente de validação no RouterOS, especialmente para impedir que uma concessão atrasada reabra uma sessão encerrada. Nenhum deploy ou operação remota foi realizado.
+
+`npm.cmd test` terminou com **186 aprovados e 0 falhas**, incluindo BB, readiness, pagamento confirmado durante Eventos e revogação durante a drenagem. `git diff --check -- .` retornou 0. Como o projeto está fora do rastreamento do Git pai, fiz também uma checagem direta dos 14 arquivos alterados, que apontou apenas formatação preexistente.
+
+O relatório reúne os arquivos alterados, os SHA-256 das duas migrações locais e os planos de rollout e rollback. [Relatório do protocolo](C:/Users/Alecrim/Claude/Flashwifi/RELATORIO_PROTOCOLO_RECUPERACAO_DISTRIBUIDA_HML.md) · [Checkpoint atualizado](C:/Users/Alecrim/Claude/Flashwifi/CHECKPOINT_FLASHWIFI_EVENTOS_20261222.md)

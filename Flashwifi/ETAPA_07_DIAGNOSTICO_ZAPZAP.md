@@ -1,0 +1,22 @@
+# FlashWiFi — Etapa 07 | Diagnóstico e teste local do WhatsApp
+13/12/2026 · Inspeção estática. Não houve chamada ao provedor nem leitura de credenciais.
+
+## Evidências
+- event-preview/integracao/hub.mjs monta scenario com adaptador simulado. event-preview/noite/scenario.mjs chama lab.request de forma síncrona, restringe os números à faixa de laboratório e disponibiliza a caixa fictícia.
+- event-preview/integracao03/zapzap.mjs contém zapzap, classify e asyncAuthentication. Está desligado por padrão, exige transporte injetado e também limita destinatários a exemplos. A ponte de teste troca temporariamente lab.zap.send. Os mapas de deduplicação estão em memória. O portal 4361 não usa essa ponte.
+- Referência lida em pedido_escolar/supabase/functions/process-whatsapp-outbox/index.ts e zapzap.ts. Consulta GET /instances/{instância}, verificação da identidade e CONNECTED, envio POST /{instância}/send/text com number, text e digitando falso. Tempos de espera de 10 e 35 segundos. Autenticação de servidor por x-api-key e x-api-secret. O modo health é de prontidão e não comprova entrega. A função de cobrança depende de pedidos e permissões específicas. Não a reutilizar como endpoint de códigos.
+- O contrato observado é do código local. Não há confirmação de disponibilidade da conta, permissão do provedor para códigos de autenticação, custos, entrega ou conectividade sem dados móveis.
+
+## Objetivo local 07A para o Codex CLI
+Leia os relatórios INTEGRACAO_03_FINAL.md e INTEGRACAO_03_REVISAO_01.md. Preserve o estado atual, faça backup dos fontes afetados e confira a regressão. Implemente apenas em variante de laboratório isolada e reversível um fluxo do portal até o adaptador assíncrono com transporte falso. Use banco descartável privado e portas livres em 127.0.0.1. Não reinicie 4360/4361, não modifique dados existentes. Preserve o comportamento padrão. Não execute os passos futuros de piloto real.
+
+1. Conecte a solicitação e o reenvio do portal ao adaptador assíncrono na variante de teste. Use um provedor explícito por sessão ou evento sem alterar globalmente a função de envio. Sem rede externa, sem cliente real, credenciais ou números pessoais. Mantenha as restrições de números fictícios e finalidade exclusiva de autenticação. Caixa de testes exclusiva da simulação e vinculada ao desafio e dispositivo de origem.
+2. Não manter transações durante espera de rede simulada. Conferir no retorno se evento, dispositivo, desafio, prazo e tentativa continuam válidos. Entrega ou SENT não autorizam acesso. Exigir confirmação do código no servidor. Bloquear reaproveitamento e concorrência, limitar armazenamento de deduplicação, não repetir envio automaticamente após resultado incerto. Falha deve permitir recuperação controlada. Não gravar códigos, conteúdo de mensagens ou números completos em logs ou evidências.
+3. Testar pelo navegador do solicitante o fluxo aceito e negado, consentimento opcional, contagem de 180 s, cinco tentativas, reenvio após 60 s, troca de telefone, confirmação simultânea, resposta tardia, indisponibilidade, demora, entrega incerta, término e suspensão durante envio, isolamento entre eventos, retomada e reinício seguro. Demonstrar que a rota passou pelo adaptador com contadores fictícios e que o painel registra corretamente o resultado. Repetir regressões de cortesia, adiantamentos, relatórios, carrossel e contatos.
+4. Rever, corrigir falhas reproduzíveis e repetir testes. Salvar ETAPA_07A_RESULTADO.md com arquivos, evidências, contagens, limitações, URLs de laboratório, reversão e cronograma das dez etapas. Não declarar homologação real.
+
+## Limites
+Nenhuma chamada externa ou envio, inclusive consulta de status real. Sem produção, D1, contas, dados reais, credenciais, alterações em outros projetos, mudanças estruturais, instalações, Git de escrita, exclusões, gastos, pagamentos ou equipamentos. Não publicar ou mudar permissões. Registrar bloqueios sem ampliar escopo.
+
+## Piloto futuro, fora desta autorização
+Confirmar suporte e custo do provedor, escopo da instância e gestão de segredos no servidor. Separar definitivamente a caixa fictícia do modo real. Exigir aprovação específica do proprietário para um destinatário e um único envio, sem repetição automática. Testar depois a recepção sem dados móveis em bancada autorizada, sem interferir no Pix.

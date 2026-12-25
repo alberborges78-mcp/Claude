@@ -1,0 +1,5 @@
+{"users":50,"resends":0,"ms":102,"perSecond":490.93,"p50":63,"p95":98,"p99":102,"errors":0,"dup":0,"sales":10,"pix":0}
+{"users":100,"resends":0,"ms":242,"perSecond":413.15,"p50":131,"p95":228,"p99":239,"errors":0,"dup":0,"sales":20,"pix":0}
+{"users":250,"resends":0,"ms":910,"perSecond":274.69,"p50":380,"p95":852,"p99":900,"errors":0,"dup":0,"sales":50,"pix":0}
+{"users":500,"resends":0,"ms":3214,"perSecond":155.55,"p50":1163,"p95":2957,"p99":3162,"errors":0,"dup":0,"sales":100,"pix":0}
+{"users":500,"resends":100,"ms":3249,"perSecond":153.92,"p50":1207,"p95":2970,"p99":3201,"errors":0,"dup":0,"sales":100,"pix":0}

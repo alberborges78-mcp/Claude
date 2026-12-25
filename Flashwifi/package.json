@@ -1,0 +1,17 @@
+{
+  "name": "flashwifi",
+  "version": "1.0.0",
+  "description": "",
+  "main": "worker.before-bb-relay.js",
+  "scripts": {
+    "test": "npm run test:node && npm run test:agent && npm run test:profiles",
+    "test:profiles": "python perfis-hml.test.py && python -B previews-isolados/test_isolamento.py",
+    "test:node": "node --test worker.test.mjs portal.test.cjs webhook-relay/relay.test.mjs event-preview/model.test.mjs event-preview/nuvem/admin-eventos.test.mjs event-preview/nuvem/portal-assets.test.mjs event-preview/nuvem/media-api.test.mjs event-preview/nuvem/convidados.test.mjs event-preview/nuvem/fila.test.mjs routeros/flashwifi-edge.test.mjs routeros/flashwifi-templates.test.mjs routeros/event-journal-model.test.mjs routeros/eventos-hml.test.mjs",
+    "test:agent": "python hotspot-agent.test.py"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "ws": "^8.22.2"
+  }
+}

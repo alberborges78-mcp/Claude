@@ -1,0 +1,27 @@
+name = "flashwifi-api"
+main = "worker.js"
+account_id = "25d568322ce00fab6da4e52ba223f66f"
+compatibility_date = "2026-11-09"
+workers_dev = true
+preview_urls = false
+
+[assets]
+directory = "./portal"
+binding = "ASSETS"
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "flashwifi-db"
+database_id = "bd059dc4-7d8a-4a2a-b85c-e6a617c180a8"
+
+[[mtls_certificates]]
+binding = "BB_MTLS"
+certificate_id = "47212d18-4773-4c36-851b-0b1dc3df45e9"
+
+[vars]
+BB_PIX_ENV = "production"
+BB_PIX_KEY = "24149777000180"
+
+[triggers]
+crons = ["* * * * *"]

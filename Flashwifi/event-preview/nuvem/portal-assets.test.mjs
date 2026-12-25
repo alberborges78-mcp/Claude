@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateAssetMetadata,makeAssetObjectKey,publicAssetHeaders,inspectImageBytes} from './portal-assets.mjs';
+test('aceita metadados válidos',()=>assert.equal(validateAssetMetadata({mimeType:'image/webp',sizeBytes:150000,width:960,height:320,position:2}).position,2));
+test('rejeita mime e tamanho inválidos',()=>{assert.throws(()=>validateAssetMetadata({mimeType:'image/svg+xml',sizeBytes:100,width:960,height:320,position:0}));assert.throws(()=>validateAssetMetadata({mimeType:'image/png',sizeBytes:153601,width:960,height:320,position:0}));});
+test('rejeita dimensões e posições inválidas',()=>{assert.throws(()=>validateAssetMetadata({mimeType:'image/jpeg',sizeBytes:100,width:1920,height:640,position:0}));assert.throws(()=>validateAssetMetadata({mimeType:'image/jpeg',sizeBytes:100,width:960,height:320,position:3}));});
+test('gera chave isolada por evento',()=>{assert.equal(makeAssetObjectKey('evt_01','12345678-abcd-1234-abcd-123456789abc'),'events/evt_01/12345678-abcd-1234-abcd-123456789abc');assert.throws(()=>makeAssetObjectKey('../outro','12345678-abcd-1234-abcd-123456789abc'));});
+test('headers incluem nosniff e cache imutável',()=>{const h=publicAssetHeaders({mimeType:'image/webp',etag:'"abc"'});assert.equal(h.get('X-Content-Type-Options'),'nosniff');assert.match(h.get('Cache-Control'),/immutable/);});
+test('inspeciona assinatura e dimensões reais de PNG',()=>{const b=new Uint8Array(33);b.set([137,80,78,71,13,10,26,10],0);b.set([0,0,0,13,73,72,68,82],8);b.set([0,0,3,192,0,0,1,64],16);b.set([8,2,0,0,0],24);assert.deepEqual(inspectImageBytes(b),{mimeType:'image/png',sizeBytes:33,width:960,height:320});});
+test('rejeita conteúdo que apenas declara ser imagem',()=>assert.throws(()=>inspectImageBytes(new TextEncoder().encode('<svg></svg>'))));

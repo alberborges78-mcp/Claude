@@ -1,0 +1,7 @@
+http://127.0.0.1:60432 http://127.0.0.1:60433
+OK carrossel, retomada, isolamento de caixa, corrida, uso único e consentimento opcional
+OK cinco erros, prazo, reenvio, troca de telefone e retirada de consentimento
+OK indisponibilidade, falha, incerteza, recuperação manual, atraso e duplicação
+OK painel e timeout de 35 segundos
+AssertionError [('browser.py', 220), ('browser.py', 171), ('browser.py', 39)]
+verificar etapa indicada

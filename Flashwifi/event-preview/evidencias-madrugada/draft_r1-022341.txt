@@ -1,0 +1,7 @@
+C:\Users\Alecrim\Claude\Flashwifi\event-preview\evidencias03\r1-caixa-zmmtiocd
+rascunho · R$ 0,00, R$ 700,00, R$ 0,00
+rascunho-reinicio · R$ 0,00, R$ 700,00, R$ 0,00
+agendado · R$ 1.500,00, R$ 700,00, R$ 800,00
+parcial · R$ 1.500,00, R$ 900,00, R$ 600,00
+cancelado · R$ 0,00, R$ 900,00, R$ 0,00
+PASS reinício, edição, devedores, CSV, PDF, pagamento e cancelamento.

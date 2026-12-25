@@ -1,0 +1,2 @@
+{"round":0,"n":100,"resends":0,"group":1,"ms":2916,"perSec":34.3,"p50":1802,"p95":2808,"p99":2896,"errors":0,"dup":0,"cpuMs":2250,"rssMB":71,"panelMs":4.9,"sales":20,"audit":802}
+{"round":0,"n":100,"resends":0,"group":50,"ms":937,"perSec":106.8,"p50":557,"p95":937,"p99":937,"errors":0,"dup":0,"cpuMs":655,"rssMB":77,"panelMs":2.6,"sales":20,"audit":802}

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flash WiFi</title>
+$(if trial == 'yes')
+<meta http-equiv="refresh" content="0;url=$(link-login-only)?dst=https%3A%2F%2Fflashwifi-api.alberborges78.workers.dev%2F%23mac%3D$(mac-esc)&amp;username=T-$(mac-esc)">
+<p><a href="$(link-login-only)?dst=https%3A%2F%2Fflashwifi-api.alberborges78.workers.dev%2F%23mac%3D$(mac-esc)&amp;username=T-$(mac-esc)">Abrir planos com 2 minutos de internet</a></p>
+$(else)
+<meta http-equiv="refresh" content="0;url=https://flashwifi-api.alberborges78.workers.dev/#mac=$(mac)">
+<p><a href="https://flashwifi-api.alberborges78.workers.dev/#mac=$(mac)">Abrir o portal Flash WiFi</a></p>
+$(endif)
+</html>

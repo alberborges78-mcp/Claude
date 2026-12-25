@@ -1,0 +1,748 @@
+--- a/event-preview/nuvem/executor-bancada.rsc
++++ b/event-preview/nuvem/executor-bancada.rsc
+@@ -6,37 +6,197 @@
+ :if ((($cloud ~ "^https://[A-Za-z0-9.-]+\$") = false) or ($cloud = "__EVENT_WORKER_ORIGIN__") or ($deviceKey = "__EVENT_DEVICE_KEY__") or (($deviceKey ~ "^[A-Za-z0-9_-]{32,128}\$") = false)) do={
+     :error "Configuração do executor de eventos ausente";
+ };
+-:if ([/system/script/job/print count-only where script="flashwifi-eventos"] > 1) do={ :return 0 };
++:if (([/system/script/job/print count-only where script="flashwifi-eventos"] > 1) or ([/system/script/job/print count-only where script="flashwifi-edge"] > 0)) do={ :return 0 };
+ :local now ([:tonsec [:timestamp]] / 1000000000);
+ :if ($now < 1700000000) do={ :error "Relógio indisponível" };
+ 
+-:local removeOwned do={
+-    :local userId $1;
+-    :local serverId $2;
+-    :local username [/ip/hotspot/user/get $userId name];
+-    :local ownerMac [/ip/hotspot/user/get $userId mac-address];
+-    :local marker [/ip/hotspot/user/get $userId comment];
+-    :local prefix ("flash-event:" . $username . ":");
+-    :if (($serverId != "hotspot-bancada") or (($username ~ "^event80-[A-Za-z0-9_-]+\$") = false) or ([:pick $marker 0 [:len $prefix]] != $prefix)) do={
+-        :error "Conta fora do executor de eventos";
++# Journal: one static list per operation ID (IP reuse must not collide with tombstones).
++# Never reference this namespace in forwarding rules. No credential is persisted here.
++:local journalRead do={
++    :local row $1;
++    :local raw [/ip/firewall/address-list/get $row comment];
++    :if ([:len $raw] > 255) do={ :error "Diario de evento invalido"; };
++    :local rec [:deserialize from=json value=$raw options=json.no-string-conversion];
++    :if (([:typeof $rec] != "array") or ([:len $rec] != 8) or (($rec->0) != 1)) do={ :error "Diario de evento invalido"; };
++    :local jid ($rec->1); :local ev ($rec->2); :local mac ($rec->3); :local ip ($rec->4);
++    :local deadline ($rec->5); :local claim ($rec->6); :local phase ($rec->7);
++    :if (([:typeof $jid] != "str") or ([:len $jid] > 48) or (($jid ~ "^[A-Za-z0-9_-]+\$") = false) or ([:typeof $ev] != "str") or ([:len $ev] > 80) or (($ev ~ "^[A-Za-z0-9_-]+\$") = false) or (($mac ~ "^([0-9A-F]{2}:){5}[0-9A-F]{2}\$") = false) or (($ip ~ "^10[.]88[.]80[.][2-9][0-9]\$") = false) or ([:typeof $deadline] != "num") or ($deadline < 1700000000) or ([:len $claim] != 36) or (($claim ~ "^[a-f0-9-]+\$") = false) or (($phase ~ "^(prepared|applied|confirmed|revoking|revoked)\$") = false)) do={ :error "Identidade do diario invalida"; };
++    :local listName ("fw80-journal-" . $jid);
++    :if (([/ip/firewall/address-list/get $row list] != $listName) or ([:tostr [/ip/firewall/address-list/get $row address]] != $ip) or ([/ip/firewall/address-list/get $row dynamic]) or ([/ip/firewall/address-list/get $row disabled]) or ([:len [/ip/firewall/address-list/find where list=$listName]] != 1)) do={ :error "Diario duplicado ou divergente"; };
++    :return {"id"=$jid;"event"=$ev;"mac"=$mac;"ip"=$ip;"expires_at"=$deadline;"claim"=$claim;"phase"=$phase};
++};
++:local sameIdentity do={
++    :local a $1; :local b $2;
++    :return ((($a->"id") = ($b->"id")) and (($a->"event") = ($b->"event")) and (($a->"mac") = ($b->"mac")) and (($a->"ip") = ($b->"ip")) and (($a->"expires_at") = ($b->"expires_at")));
++};
++:local journalPut do={
++    :local j $1; :local phase $2; :local journalRead $3; :local sameIdentity $4;
++    :local listName ("fw80-journal-" . ($j->"id"));
++    :local rows [/ip/firewall/address-list/find where list=$listName];
++    :if ([:len $rows] > 1) do={ :error "Diario duplicado"; };
++    :if ([:len $rows] = 1) do={
++        :local old [$journalRead [:pick $rows 0]];
++        :if ([$sameIdentity $old $j] = false) do={ :error "Identidade do diario divergente"; };
++        :if (((($old->"phase") = "revoking") or (($old->"phase") = "revoked")) and (($phase = "prepared") or ($phase = "applied") or ($phase = "confirmed"))) do={ :error "Grant bloqueado por tombstone"; };
++        :if ((($old->"phase") = "revoked") and ($phase = "revoking")) do={ :set phase "revoked"; };
+     };
+-    /ip/hotspot/user/disable $userId;
+-    :foreach row in=[/ip/hotspot/active/find where user=$username and mac-address=$ownerMac and server=$serverId] do={
+-        /ip/hotspot/active/remove $row;
++    :local raw [:serialize to=json options=json.no-string-conversion value={1;($j->"id");($j->"event");($j->"mac");($j->"ip");($j->"expires_at");($j->"claim");$phase}];
++    :if ([:len $raw] > 255) do={ :error "Diario excede limite"; };
++    :if ([:len $rows] = 0) do={
++        /ip/firewall/address-list/add list=$listName address=($j->"ip") comment=$raw;
++    } else={
++        :if ([/ip/firewall/address-list/get [:pick $rows 0] comment] != $raw) do={
++            /ip/firewall/address-list/set [:pick $rows 0] comment=$raw;
++        };
+     };
+-    :if ([:len [/ip/hotspot/active/find where user=$username and server=$serverId]] != 0) do={
+-        :error "Corte de evento não confirmado";
++    :set rows [/ip/firewall/address-list/find where list=$listName];
++    :if ([:len $rows] != 1) do={ :error "Diario nao confirmado"; };
++    :local verified [$journalRead [:pick $rows 0]];
++    :if (([$sameIdentity $j $verified] = false) or (($verified->"claim") != ($j->"claim")) or (($verified->"phase") != $phase)) do={ :error "Diario nao confirmado"; };
++};
++:local ownedUser do={
++    :local j $1; :local guestProfile $2;
++    :local guestUser ("event80-" . ($j->"id")); :local jobMac ($j->"mac"); :local jobIp [:toip ($j->"ip")];
++    :local marker ("flash-event:" . $guestUser . ":" . ($j->"expires_at"));
++    :local named [/ip/hotspot/user/find where name=$guestUser];
++    :local owned [/ip/hotspot/user/find where name=$guestUser and server="hotspot-bancada" and profile=$guestProfile and mac-address=$jobMac and address=$jobIp and comment=$marker];
++    :if (([:len $named] != [:len $owned]) or ([:len $owned] > 1)) do={ :error "Identidade divergente"; };
++    :return $owned;
++};
++:local ownedActive do={
++    :local j $1;
++    :local guestUser ("event80-" . ($j->"id")); :local jobMac ($j->"mac"); :local jobIp [:toip ($j->"ip")];
++    :local activeByName [/ip/hotspot/active/find where user=$guestUser];
++    :local activeOwned [/ip/hotspot/active/find where user=$guestUser and server="hotspot-bancada" and mac-address=$jobMac and address=$jobIp];
++    :if (([:len $activeByName] != [:len $activeOwned]) or ([:len $activeOwned] > 1)) do={ :error "Sessao divergente"; };
++    :return $activeOwned;
++};
++:local present do={
++    :local j $1; :local authorized $2;
++    :local jobMac ($j->"mac"); :local jobIp [:toip ($j->"ip")];
++    :local leases [/ip/dhcp-server/lease/find where server="dhcp-bancada" and address=$jobIp and status="bound"];
++    :local hosts [/ip/hotspot/host/find where server="hotspot-bancada" and address=$jobIp and mac-address=$jobMac and authorized=$authorized and bypassed=no];
++    :if (([:len $leases] != 1) or ([:len $hosts] != 1)) do={ :return false; };
++    :return ([:tostr [/ip/dhcp-server/lease/get [:pick $leases 0] active-mac-address]] = $jobMac);
++};
++:local cutJournal do={
++    :local j $1; :local guestProfile $2; :local ownedUser $3; :local ownedActive $4;
++    :local journalPut $5; :local journalRead $6; :local sameIdentity $7;
++    :local owned [$ownedUser $j $guestProfile]; :local sessions [$ownedActive $j];
++    $journalPut $j "revoking" $journalRead $sameIdentity;
++    :foreach userId in=$owned do={ /ip/hotspot/user/disable $userId; };
++    :foreach row in=$sessions do={ /ip/hotspot/active/remove $row; };
++    :if ([:len [$ownedActive $j]] != 0) do={ :error "Corte nao confirmado"; };
++    :foreach userId in=$owned do={ /ip/hotspot/user/remove $userId; };
++    :if ([:len [$ownedUser $j $guestProfile]] != 0) do={ :error "Conta remanescente"; };
++    $journalPut $j "revoked" $journalRead $sameIdentity;
++};
++:local sendEventAck do={
++    :local j $1; :local ack $2; :local cloud $3; :local headers $4;
++    :local jobId ($j->"id");
++    :local ackData [:serialize to=json options=json.no-string-conversion value={"id"=$jobId;"claim"=($j->"claim");"result"=$ack}];
++    :local expected "active"; :if ($ack = "removed") do={ :set expected "closed"; };
++    :local confirmedAck false;
++    :for attempt from=1 to=2 do={
++        :if ($confirmedAck = false) do={
++            :do {
++                :local resultAck [/tool/fetch url=($cloud . "/device/events/ack") http-method=post http-header-field=$headers http-data=$ackData output=user as-value check-certificate=yes http-max-redirect-count=0 duration=3s];
++                :local dataAck [:deserialize from=json value=($resultAck->"data") options=json.no-string-conversion];
++                :local sessionAck ($dataAck->"session");
++                :if ((($sessionAck->"id") = $jobId) and (($sessionAck->"state") = $expected)) do={ :set confirmedAck true; };
++            } on-error={ :set confirmedAck false; };
++        };
+     };
+-    /ip/hotspot/user/remove $userId;
++    :return $confirmedAck;
+ };
+-
+-:foreach userId in=[/ip/hotspot/user/find where server=$hotspotName and comment~"^flash-event:event80-[A-Za-z0-9_-]+:[0-9]+\$"] do={
+-    :local marker [/ip/hotspot/user/get $userId comment];
++:local guestProfile "default";
++:if ($singleFlow = true) do={ :set guestProfile "fw80-evento-final"; };
++:local eventMode "event";
++# Complete local revocation and enforce absolute expiry even offline.
++:local journalHealthy true;
++:foreach row in=[/ip/firewall/address-list/find where list~"^fw80-journal-"] do={
++    :do {
++        :local record [$journalRead $row];
++        :local phase ($record->"phase");
++        :if (($phase = "revoking") or (($phase != "revoked") and (($record->"expires_at") <= $now))) do={
++            $cutJournal $record $guestProfile $ownedUser $ownedActive $journalPut $journalRead $sameIdentity;
++        };
++        :if ($phase = "revoked") do={
++            :if (([:len [$ownedUser $record $guestProfile]] != 0) or ([:len [$ownedActive $record]] != 0)) do={
++                $cutJournal $record $guestProfile $ownedUser $ownedActive $journalPut $journalRead $sameIdentity;
++            };
++        };
++    } on-error={
++        :set journalHealthy false;
++        :log warning "FlashWiFi HML: diario em revisao";
++    };
++};
++:if ($journalHealthy = false) do={ :error "Diario em revisao; novas operacoes suspensas"; };
++# Upgrade only with old events drained: an unjournaled account has no safe event/claim identity.
++:foreach userId in=[/ip/hotspot/user/find where server=$hotspotName and comment~"^flash-event:event80-"] do={
+     :local username [/ip/hotspot/user/get $userId name];
+-    :local deadline [:tonum [:pick $marker ([:len $username] + 13) [:len $marker]]];
+-    :if (([:typeof $deadline] = "num") and ($deadline <= $now)) do={ $removeOwned $userId $hotspotName };
++    :local rows [/ip/firewall/address-list/find where list=("fw80-journal-" . [:pick $username 8 [:len $username]])];
++    :if ([:len $rows] != 1) do={ :error "Conta antiga sem diario; drenar antes da migracao"; };
+ };
+ 
++:local credential do={
++    :local userId $1;
++    :if ([/ip/hotspot/user/get $userId disabled]) do={ :error "Conta de evento desativada"; };
++    :local password "";
++    :do { :set password [/ip/hotspot/user/get $userId password]; } on-error={ :error "Politica sensitive indisponivel"; };
++    :if (([:len $password] != 32) or (($password ~ "^[A-Za-z0-9]+\$") = false)) do={ :error "Credencial existente indisponivel"; };
++    :return $password;
++};
++:local validateJob do={
++    :local job $1; :local checkTime ([:tonsec [:timestamp]] / 1000000000);
++    :local jobId ($job->"id"); :local eventId ($job->"event"); :local claimId ($job->"claim");
++    :local action ($job->"action"); :local jobMac ($job->"mac"); :local jobIp ($job->"ip");
++    :local expiresAt ($job->"expires_at"); :local claimUntil ($job->"claim_until");
++    :if (([:typeof $jobId] != "str") or ([:len $jobId] > 48) or (($jobId ~ "^[A-Za-z0-9_-]+\$") = false) or ([:typeof $eventId] != "str") or ([:len $eventId] > 80) or (($eventId ~ "^[A-Za-z0-9_-]+\$") = false) or (($claimId ~ "^[a-f0-9-]+\$") = false) or ([:len $claimId] != 36) or (($jobMac ~ "^([0-9A-F]{2}:){5}[0-9A-F]{2}\$") = false) or (($jobIp ~ "^10[.]88[.]80[.][2-9][0-9]\$") = false) or ([:typeof $expiresAt] != "num") or ($expiresAt < 1700000000) or ([:typeof $claimUntil] != "num") or ($claimUntil <= $checkTime) or (($action != "grant") and ($action != "revoke"))) do={ :error "Reserva de evento invalida"; };
++    :if (($action = "grant") and (($expiresAt <= $checkTime) or (($expiresAt - $checkTime) > 86400))) do={ :error "Concessao fora do prazo"; };
++};
++:local provision do={
++    :local account $1; :local mac $2; :local password $3; :local serverId $4;
++    :local profileId $5; :local seconds $6; :local tag $7; :local ip $8;
++    /ip/hotspot/user/add name=$account server=$serverId profile=$profileId address=$ip mac-address=$mac password=$password limit-uptime=($seconds . "s") comment=$tag;
++};
++:local applyGrant do={
++    :local job $1; :local guestProfile $2; :local ownedUser $3; :local ownedActive $4;
++    :local present $5; :local journalPut $6; :local journalRead $7; :local sameIdentity $8; :local credential $9;
++    :local jobMac ($job->"mac"); :local jobIp [:toip ($job->"ip")]; :local expiresAt ($job->"expires_at");
++    :local guestUser ("event80-" . ($job->"id")); :local marker ("flash-event:" . $guestUser . ":" . $expiresAt);
++    :local owned [$ownedUser $job $guestProfile]; :local activeOwned [$ownedActive $job];
++    :if ([:len $activeOwned] = 1) do={
++        :if (([:len $owned] != 1) or ([$present $job true] = false)) do={ :error "Sessao existente sem vinculo"; };
++        :local password [$credential [:pick $owned 0]];
++        $journalPut $job "applied" $journalRead $sameIdentity;
++        :return 0;
++    };
++    :if ([$present $job false] = false) do={ :error "Vinculo de rede nao confirmado"; };
++    :if ([:len [/ip/hotspot/active/find where mac-address=$jobMac]] != 0) do={ :error "Aparelho ja autorizado"; };
++    :if ([:len [/ip/hotspot/user/find where mac-address=$jobMac and disabled=no and name!=$guestUser]] != 0) do={ :error "Aparelho com acesso protegido"; };
++    :local password "";
++    :if ([:len $owned] = 1) do={ :set password [$credential [:pick $owned 0]]; };
++    $journalPut $job "prepared" $journalRead $sameIdentity;
++    :local checkTime ([:tonsec [:timestamp]] / 1000000000);
++    :if (($expiresAt <= $checkTime) or (($job->"claim_until") <= $checkTime)) do={ :error "Reserva expirou"; };
++    :if ([:len $owned] = 0) do={
++        :set password [:rndstr from="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" length=32];
++        $provision $guestUser $jobMac $password "hotspot-bancada" $guestProfile ($expiresAt - $checkTime) $marker $jobIp;
++        :set owned [$ownedUser $job $guestProfile];
++    };
++    :if ([:len $owned] != 1) do={ :error "Conta nao confirmada"; };
++    :local userId [:pick $owned 0];
++    :set password [$credential $userId];
++    :if (([$present $job false] = false) or ([:len [/ip/hotspot/active/find where mac-address=$jobMac]] != 0)) do={ :error "Vinculo mudou antes do login"; };
++    :set checkTime ([:tonsec [:timestamp]] / 1000000000);
++    :if (($expiresAt <= $checkTime) or (($job->"claim_until") <= $checkTime)) do={ :error "Reserva expirou"; };
++    /ip/hotspot/user/reset-counters $userId;
++    /ip/hotspot/user/set $userId limit-uptime=(($expiresAt - $checkTime) . "s");
++    /ip/hotspot/active/login user=$guestUser password=$password ip=$jobIp mac-address=$jobMac;
++    :if (([:len [$ownedActive $job]] != 1) or ([$present $job true] = false)) do={ :error "Sessao nao confirmada"; };
++    $journalPut $job "applied" $journalRead $sameIdentity;
++};
+ :local headers ("Authorization: Bearer " . $deviceKey . ",Content-Type: application/json");
+ :local prepareSingle do={
+     :local job $1;
+@@ -126,10 +286,63 @@
+     };
+ };
+ 
++
++# At most one recovery request per tick; do not claim a recovery lease for absent devices.
++:local job;
++:local recoveryAttempted false;
++:global flashWifiEventRecoveryCursor;
++:if ([:typeof $flashWifiEventRecoveryCursor] != "num") do={ :set flashWifiEventRecoveryCursor 0; };
++:local recoveryRows [/ip/firewall/address-list/find where list~"^fw80-journal-"];
++:local totalRows [:len $recoveryRows];
++:if (($eventMode = "event") and ($totalRows > 0)) do={
++    :local first ($flashWifiEventRecoveryCursor % $totalRows);
++    :set flashWifiEventRecoveryCursor (($first + 1) % $totalRows);
++    :for pos from=0 to=($totalRows - 1) do={
++        :local index (($first + $pos) % $totalRows);
++        :local row [:pick $recoveryRows $index];
++        :local record [$journalRead $row];
++        :local phase ($record->"phase");
++        :if (($recoveryAttempted = false) and (($phase = "prepared") or ($phase = "applied") or ($phase = "confirmed")) and (($record->"expires_at") > ([:tonsec [:timestamp]] / 1000000000))) do={
++            :local owned [$ownedUser $record $guestProfile]; :local activeOwned [$ownedActive $record];
++            :if ([:len $activeOwned] = 1) do={
++                :if (($phase != "confirmed") and ([:len $owned] = 1) and ([$present $record true])) do={
++                    :local password [$credential [:pick $owned 0]];
++                    :set recoveryAttempted true;
++                    :set flashWifiEventRecoveryCursor (($index + 1) % $totalRows);
++                    $journalPut $record "applied" $journalRead $sameIdentity;
++                    :if ([$sendEventAck $record "applied" $cloud $headers]) do={
++                        $journalPut $record "confirmed" $journalRead $sameIdentity;
++                        :return 0;
++                    };
++                };
++            } else={
++                :if ([$present $record false]) do={
++                    :local mac ($record->"mac"); :local guestName ("event80-" . ($record->"id"));
++                    :if (([:len [/ip/hotspot/active/find where mac-address=$mac]] = 0) and ([:len [/ip/hotspot/user/find where mac-address=$mac and disabled=no and name!=$guestName]] = 0)) do={
++                        :if ([:len $owned] = 1) do={ :local password [$credential [:pick $owned 0]]; };
++                        :set recoveryAttempted true;
++                    :set flashWifiEventRecoveryCursor (($index + 1) % $totalRows);
++                        :local data [:serialize to=json value={"id"=($record->"id");"claim"=($record->"claim")}];
++                        :local recovered [/tool/fetch url=($cloud . "/device/events/recover") http-method=post http-header-field=$headers http-data=$data output=user as-value check-certificate=yes http-max-redirect-count=0 duration=3s];
++                        :local payload [:deserialize from=json value=($recovered->"data") options=json.no-string-conversion];
++                        :set job ($payload->"job");
++                        :if ([:typeof $job] = "array") do={
++                            $validateJob $job;
++                            :if ((($job->"action") != "grant") or ([$sameIdentity $job $record] = false)) do={ :error "Recuperacao divergente"; };
++                        };
++                    };
++                };
++            };
++        };
++    };
++};
++:if ([:typeof $job] != "array") do={
+ :local reply [/tool/fetch url=($cloud . "/device/events/claim") http-method=post http-header-field=$headers http-data="{}" output=user as-value check-certificate=yes http-max-redirect-count=0 duration=10s];
+ :local payload [:deserialize from=json value=($reply->"data") options=json.no-string-conversion];
+-:local job ($payload->"job");
++:set job ($payload->"job");
++};
+ :if ([:typeof $job] != "array") do={
++    :if ($eventMode != "event") do={ :return 0; };
+     :if ($singleFlow = true) do={
+         :if (([:len [/ip/firewall/filter/find where comment="FlashWiFi HML vinculo bloquear ida" and disabled=no]] != 1) or ([:len [/ip/firewall/filter/find where comment="FlashWiFi HML vinculo bloquear retorno" and disabled=no]] != 1)) do={ :error "Bloqueio de vínculo HML ausente"; };
+         :if (([:len [/ip/firewall/filter/find where comment="FlashWiFi HML vinculo borda sem SNI ida" and disabled=no]] != 1) or ([:len [/ip/firewall/filter/find where comment="FlashWiFi HML vinculo borda sem SNI retorno" and disabled=no]] != 1)) do={ :error "Bloqueio da borda HML ausente"; };
+@@ -139,75 +352,15 @@
+     };
+     :return 0;
+ };
+-:local jobId ($job->"id");
+-:local claimId ($job->"claim");
+-:local action ($job->"action");
+-:local jobMac ($job->"mac");
+-:local jobIp [:toip ($job->"ip")];
+-:local expiresAt ($job->"expires_at");
+-:local claimUntil ($job->"claim_until");
+-:local checkTime ([:tonsec [:timestamp]] / 1000000000);
+-:if (([:len $jobId] > 48) or (($jobId ~ "^[A-Za-z0-9_-]+\$") = false) or (($claimId ~ "^[a-f0-9-]+\$") = false) or ([:len $claimId] != 36) or (($jobMac ~ "^([0-9A-F]{2}:){5}[0-9A-F]{2}\$") = false) or (([:tostr $jobIp] ~ "^10[.]88[.]80[.][2-9][0-9]\$") = false) or ([:typeof $expiresAt] != "num") or ([:typeof $claimUntil] != "num") or ($claimUntil <= $checkTime)) do={
+-    :error "Reserva de evento inválida";
+-};
+-:local guestUser ("event80-" . $jobId);
+-:local marker ("flash-event:" . $guestUser . ":" . $expiresAt);
+-:local owned [/ip/hotspot/user/find where name=$guestUser and server=$hotspotName and mac-address=$jobMac and address=$jobIp and comment=$marker];
+-:local ack "";
+ 
++$validateJob $job;
++:local action ($job->"action");
+ :if ($action = "revoke") do={
+-    :foreach userId in=$owned do={ $removeOwned $userId $hotspotName };
+-    :if ([:len [/ip/hotspot/active/find where user=$guestUser and server=$hotspotName]] != 0) do={
+-        :error "Sessão de identidade divergente";
+-    };
+-    :set ack "removed";
++    $cutJournal $job $guestProfile $ownedUser $ownedActive $journalPut $journalRead $sameIdentity;
++    :if ([$sendEventAck $job "removed" $cloud $headers] = false) do={ :error "ACK de revogacao incerto"; };
+ } else={
+-    :if (($action != "grant") or ($expiresAt <= $checkTime) or (($expiresAt - $checkTime) > 86400)) do={ :error "Concessão fora do prazo"; };
+-    :local named [/ip/hotspot/user/find where name=$guestUser];
+-    :if ([:len $owned] > 1) do={ :error "Mais de uma conta de evento corresponde à operação"; };
+-    :if ([:len $named] != [:len $owned]) do={ :error "Identidade de evento já existente ou divergente"; };
+-    :if ([:len $owned] = 1) do={
+-        :local existingId [:pick $owned 0];
+-        :if ([/ip/hotspot/user/get $existingId disabled]) do={ :error "Conta existente desativada; revisão necessária"; };
+-        :local activeByName [/ip/hotspot/active/find where user=$guestUser and server=$hotspotName];
+-        :local activeOwned [/ip/hotspot/active/find where user=$guestUser and mac-address=$jobMac and address=$jobIp and server=$hotspotName];
+-        :if (([:len $activeByName] != 1) or ([:len $activeOwned] != 1)) do={
+-            :error "Conta já existe sem sessão física comprovada; revisão necessária";
+-        };
+-        :set ack "applied";
+-    } else={
+-        :if ([:len [/ip/hotspot/active/find where mac-address=$jobMac]] != 0) do={ :error "Aparelho já autorizado"; };
+-        :if ([:len [/ip/hotspot/user/find where mac-address=$jobMac and disabled=no]] != 0) do={ :error "Aparelho com acesso protegido"; };
+-        :local leases [/ip/dhcp-server/lease/find where server=$dhcpName and address=$jobIp and status="bound"];
+-        :local hosts [/ip/hotspot/host/find where server=$hotspotName and address=$jobIp and mac-address=$jobMac and authorized=no and bypassed=no];
+-        :if (([:len $leases] != 1) or ([:len $hosts] != 1)) do={ :error "Vínculo de rede não confirmado"; };
+-        :if ([:tostr [/ip/dhcp-server/lease/get [:pick $leases 0] active-mac-address]] != $jobMac) do={ :error "MAC do DHCP divergente"; };
+-        :local password [:rndstr from="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" length=32];
+-        :if ($singleFlow = true) do={
+-            /ip/hotspot/user/add name=$guestUser server=$hotspotName profile="fw80-evento-final" address=$jobIp mac-address=$jobMac password=$password limit-uptime=(($expiresAt - $checkTime) . "s") comment=$marker;
+-        } else={
+-            /ip/hotspot/user/add name=$guestUser server=$hotspotName address=$jobIp mac-address=$jobMac password=$password limit-uptime=(($expiresAt - $checkTime) . "s") comment=$marker;
+-        };
+-        :set owned [/ip/hotspot/user/find where name=$guestUser and server=$hotspotName and mac-address=$jobMac and address=$jobIp and comment=$marker];
+-        :do {
+-            /ip/hotspot/active/login user=$guestUser password=$password ip=$jobIp mac-address=$jobMac;
+-            :if ([:len [/ip/hotspot/active/find where user=$guestUser and mac-address=$jobMac and address=$jobIp and server=$hotspotName]] != 1) do={
+-                :error "Sessão não confirmada";
+-            };
+-        } on-error={
+-            :foreach userId in=$owned do={ $removeOwned $userId $hotspotName };
+-            :error "Autorização de evento falhou antes do ACK";
+-        };
+-        :set ack "applied";
+-    };
+-};
+-
+-:local ackData [:serialize to=json options=json.no-string-conversion value={"id"=$jobId;"claim"=$claimId;"result"=$ack}];
+-:do {
+-    /tool/fetch url=($cloud . "/device/events/ack") http-method=post http-header-field=$headers http-data=$ackData output=none check-certificate=yes http-max-redirect-count=0 duration=10s;
+-} on-error={
+-    :if ($ack = "applied") do={
+-        :error "ACK do evento incerto; conta e sessão preservadas para repetição segura";
+-    };
+-    :error "Confirmação de remoção do evento indisponível";
++    :if ($eventMode != "event") do={ :return 0; };
++    $applyGrant $job $guestProfile $ownedUser $ownedActive $present $journalPut $journalRead $sameIdentity $credential provision=$provision;
++    :if ([$sendEventAck $job "applied" $cloud $headers] = false) do={ :error "ACK do evento incerto; conta e sessao preservadas"; };
++    $journalPut $job "confirmed" $journalRead $sameIdentity;
+ };
+--- a/routeros/edge-eventos-hml.mjs
++++ b/routeros/edge-eventos-hml.mjs
+@@ -56,14 +56,10 @@
+   paid=once(paid,paidAck,':local ackResult [$sendAck $cloudUrl $authHeader $ackJson "/device/ack"];\n')
+   // Preserve binding, DHCP proof, guest login, expiry and selective cut. No old transport.
+   let guest=section(old,':local hotspotName',':local singleFlow')+
+-    ':local singleFlow true;\n'+section(old,':local now',':local headers')+
++    ':local singleFlow true;\n'+section(old,':local now',':local headers ("Authorization: Bearer "')+
+     ':local headers ($authHeader . ",Content-Type:application/json");\n'+section(old,':local prepareSingle')
+-  const create=section(guest,'        :if ($singleFlow = true) do={\n            /ip/hotspot/user/add','        :set owned')
+-  guest=once(guest,create,'            $provision $guestUser $jobMac $password $hotspotName "fw80-evento-final" ($expiresAt - $checkTime) $marker $jobIp;\n')
+-  guest=once(guest,':foreach userId in=$owned do={ $removeOwned $userId $hotspotName };\n    :if ([:len',
+-    ':if ([:len [/ip/hotspot/user/find where name=$guestUser]] != [:len $owned]) do={ :error "Identidade divergente"; };\n    :foreach userId in=$owned do={ $removeOwned $userId $hotspotName };\n    :if ([:len')
+   for(const [operation,route] of Object.entries({
+-    claim:'queue',ack:'ack','single/claim':'queue?binding=claim',
++    claim:'queue',ack:'ack',recover:'recover','single/claim':'queue?binding=claim',
+     'single/prepared':'ack?binding=prepared','single/observed':'ack?binding=observed'
+   })){
+     const [path,query]=route.split('?')
+@@ -71,48 +67,36 @@
+   }
+   const oldQueue=section(guest,':local reply [/tool/fetch',':local payload ')
+   guest=once(guest,oldQueue,':local reply [$claimNext $cloud $authHeader true];\n')
+-  // Retry the same reservation once if the ACK response was lost, never the grant.
+-  const ackLine=section(guest,'    /tool/fetch url=($cloud . "/device/ack?source=event"',';\n')
+-  guest=once(guest,ackLine,[
+-    '    :local confirmedAck false;',
+-    '    :for attempt from=1 to=2 do={',
+-    '      :if ($confirmedAck = false) do={',
+-    '        :do {',
+-    '          :local resultAck [$sendAck $cloud $authHeader $ackData "/device/ack?source=event"];',
+-    '          :local dataAck [:deserialize from=json value=($resultAck->"data") options=json.no-string-conversion];',
+-    '          :local sessionAck ($dataAck->"session");',
+-    '          :if (($sessionAck->"id") = $jobId) do={ :set confirmedAck true; };',
+-    '        } on-error={ :set confirmedAck false; };',
+-    '      };',
+-    '    };',
+-    '    :if ($confirmedAck = false) do={ :error "ACK de evento incerto"; }'
+-  ].join('\n'))
++  // Keep the existing shared ACK transport for Events; native standalone uses its own fetch.
++  const ackFetchLine=section(guest,':local resultAck [/tool/fetch',';\n')
++  guest=once(guest,ackFetchLine,':local resultAck [$sendAck $cloud $authHeader $ackData "/device/ack?source=event"]')
++  // Pass the shared transport into the native ACK function, not ambient globals.
++  guest=once(guest,':local headers $4;',':local headers $4; :local sendAck $5;')
++  guest=guest.replaceAll('$cloud $headers])','$cloud $headers $sendAck])')
++  guest=guest.replaceAll('$cloud $headers] = false)','$cloud $headers $sendAck] = false)')
++  // Replace standalone provisioning with the shared original Paid helper.
++  guest=once(guest,section(guest,':local provision do={',':local applyGrant do={'),'')
+   // The authenticated GET is also the mode probe. Never cache a previous mode.
+   paid=once(paid,':global flashWifiEdgeLastLog;',[
+     ':local selected ($queueData->"mode");',
+     ':if ($selected != "paid") do={ :return $selected; };',
+     ':global flashWifiEdgeLastLog;'
+   ].join('\n'))
+-  guest=once(guest,':local sendObservations true;',':local sendObservations ($6 = "event");')
+-  guest=once(guest,':local reply [$claimNext',[
+-    ':if (($6 != "event") and ($6 != "drain-event")) do={ :return 0; };',
+-    ':local reply [$claimNext'
+-  ].join('\n'))
+-  guest=once(guest,':if ([:typeof $job] != "array") do={',
+-    ':if ([:typeof $job] != "array") do={\n    :if ($6 != "event") do={ :return 0; };')
+-  guest=once(guest,':local jobMac ($job->"mac");',
+-    ':if (($6 != "event") and ($action != "revoke")) do={ :return 0; };\n:local jobMac ($job->"mac");')
++  guest=once(guest,':local eventMode "event";',':local eventMode $6;')
++  guest=once(guest,':local sendObservations true;',':local sendObservations ($eventMode = "event");')
++  guest=once(guest,':local job;',':if (($eventMode != "event") and ($eventMode != "drain-event")) do={ :return 0; };\n:local job;')
+   // Local expiry runs even if the mode lookup fails. No guest fetch in paid mode. A return in the paid block must not skip guests.
+   const result=[header,helper,
+     ':local paidCycle do={ :local cloudUrl $1; :local authHeader $2; :local provision $3; :local sendAck $4; :local claimNext $5;',
+     paid,'};',
+     ':local guestCycle do={ :local cloud $1; :local authHeader $2; :local provision $3; :local sendAck $4; :local claimNext $5;',
++    ':if ([/system/script/job/print count-only where script="flashwifi-eventos"] > 0) do={ :return 0; };',
+     guest,'};',
+     ':local nextMode "none";',
+     ':do { :set nextMode [$paidCycle $cloudUrl $authHeader $provision $sendAck $claimNext]; } on-error={ :log warning "FlashWiFi edge pago indisponivel"; };',
+     ':do { $guestCycle $cloudUrl $authHeader $provision $sendAck $claimNext $nextMode; } on-error={ :log warning "FlashWiFi edge evento indisponivel"; };'
+   ].join('\n')
+-  if(/__EVENT_|\/device\/events\/|flashwifi-api\.alber|flashwifi-eventos|\$deviceKey/.test(result)||
++  if(/__EVENT_|\/device\/events\/|flashwifi-api\.alber|\$deviceKey/.test(result)||
+     result.split('__FLASH_DEVICE_TOKEN__').length!==2)throw Error('Transporte legado ou host inesperado')
+   return result
+ }
+--- a/routeros/flashwifi-edge.test.mjs
++++ b/routeros/flashwifi-edge.test.mjs
+@@ -78,7 +78,7 @@
+   const urls=s.match(/https?:\/\/[^"]+/g)
+   assert.ok(urls.length===1 && urls[0]==='https://flashwifi-api-homologacao.alberborges78.workers.dev')
+   const fetches=s.split('\n').filter(line=>line.includes('/tool/fetch'))
+-  assert.equal(fetches.length,6)
++  assert.equal(fetches.length,7)
+   assert.ok(fetches.every(line=>line.includes('check-certificate=yes') &&
+     line.includes('http-max-redirect-count=0') && /url=\(\$cloud(?:Url)? \. /.test(line)))
+   assert.ok(!/\/system\/scheduler|\/device\/events\/|__EVENT_/.test(s))
+@@ -89,7 +89,7 @@
+   }
+   assert.equal(stack.length,0)
+   const signatures={claimNext:[3,3],sendAck:[4,4],provision:[7,8],paidCycle:[5],
+-    guestCycle:[6],removeOwned:[2],prepareSingle:[3]}
++    guestCycle:[6],prepareSingle:[3]}
+   for(const [name,counts] of Object.entries(signatures)){
+     assert.equal(s.split(':local '+name+' do={').length,2)
+     const calls=[...s.matchAll(new RegExp('(?:^|[\\[{])\\s*\\$'+name+' ([^;\\]\\n]+)(?=;|\\])','gm'))]
+@@ -98,7 +98,7 @@
+     assert.ok(sizes.length>0 && sizes.every(size=>counts.includes(size)),name+' '+sizes)
+   }
+   assert.ok(s.includes('Identidade divergente') && s.indexOf('Identidade divergente')<s.indexOf(':foreach userId in=$owned'))
+-  assert.ok(s.includes('server=$hotspotName and mac-address=$jobMac and address=$jobIp and comment=$marker'))
++  assert.ok(s.includes('server="hotspot-bancada" and profile=$guestProfile and mac-address=$jobMac and address=$jobIp and comment=$marker'))
+ })
+ 
+ test('simulação de relógio virtual mede a prioridade e os ciclos comerciais perdidos',()=>{
+@@ -133,11 +133,11 @@
+   const base=buildEdgeHml(), proposed=trialSource()
+   const paid=s=>s.slice(s.indexOf(':local paidCycle'),s.indexOf(':local guestCycle'))
+   assert.ok(paid(base)===paid(proposed))
+-  assert.ok(base.slice(base.indexOf(':local jobId'))===proposed.slice(proposed.indexOf(':local jobId')))
++  for(const block of ['cutJournal','applyGrant']) { const body=s=>s.slice(s.indexOf(':local '+block+' do={'),s.indexOf('\n};',s.indexOf(':local '+block+' do={'))); assert.equal(body(base),body(proposed)); }
+   const lines=s=>s.split('\n').filter(l=>l.includes('idle-timeout=5s')&&!l.includes('?source=event'))
+   assert.deepEqual(lines(proposed),lines(base))
+-  assert.equal((proposed.match(/duration=1s/g)||[]).length,5)
+-  assert.equal((proposed.match(/\/system\/script\/job\/print/g)||[]).length,1)
++  assert.equal((proposed.match(/duration=1s/g)||[]).length,6)
++  assert.equal((proposed.match(/\/system\/script\/job\/print/g)||[]).length,2)
+   assert.ok(!/\/system\/scheduler|:execute\b|\/system\/script\/run/.test(proposed))
+   assert.ok(proposed.split('\n').filter(l=>l.includes('/tool/fetch')).every(l=>
+     l.includes('check-certificate=yes')&&l.includes('http-max-redirect-count=0')))
+@@ -189,33 +189,40 @@
+ test('edge exclusivo relê o modo em cada ciclo e impede fetch de Eventos durante Pago',()=>{
+   const s=buildEdgeHml()
+   const guest=s.slice(s.indexOf(':local guestCycle'))
+-  const gate=guest.indexOf(':if (($6 != "event") and ($6 != "drain-event")) do={ :return 0; };')
++  const gate=guest.indexOf(':if (($eventMode != "event") and ($eventMode != "drain-event")) do={ :return 0; };')
+   assert.ok(s.includes(':local nextMode "none";'))
+   assert.ok(s.indexOf(':if ($selected != "paid")')<s.indexOf(':local sale ($queueData'))
+-  assert.ok(guest.includes(':local sendObservations ($6 = "event");'))
+-  assert.ok(guest.indexOf('$removeOwned $userId $hotspotName')<gate && gate>0)
++  assert.ok(guest.includes(':local eventMode $6;'))
++  assert.ok(guest.includes(':local sendObservations ($eventMode = "event");'))
++  assert.ok(guest.indexOf('$cutJournal $record')<gate && gate>0)
+   assert.ok(gate<guest.indexOf(':local reply [$claimNext'))
+-  assert.ok(guest.includes('($6 != "event") and ($action != "revoke")'))
+-  assert.ok(guest.indexOf(':if ($6 != "event") do={ :return 0; };')<guest.indexOf('binding=claim'))
++  assert.ok(guest.indexOf(':if (($eventMode = "event") and ($totalRows > 0))')<guest.indexOf('/device/recover?source=event'))
++  assert.ok(guest.indexOf(':if ($eventMode != "event") do={ :return 0; };')<guest.indexOf('binding=claim'))
+ })
+ 
+-test('executor de eventos preserva grant com ACK incerto e repete apenas o ACK',()=>{
++test('diário precede criação, login e ACK; sessão existente não reinicia contadores',()=>{
+   const native=readFileSync(new URL('../event-preview/nuvem/executor-bancada.rsc',import.meta.url),'utf8')
+   const candidate=buildEdgeHml()
+-  const grant=native.slice(native.indexOf(':if ($action = "revoke")'),native.indexOf(':local ackData'))
+-  const existingStart=grant.indexOf(':if ([:len $owned] = 1) do={')
+-  const existingEnd=grant.indexOf('    } else={',existingStart)
+-  assert.ok(existingStart>=0 && existingEnd>existingStart)
+-  const existing=grant.slice(existingStart,existingEnd)
+-  assert.match(existing,/activeByName/)
+-  assert.match(existing,/activeOwned/)
+-  assert.match(existing,/Conta já existe sem sessão física comprovada/)
+-  assert.match(existing,/ :set ack "applied";/)
+-  assert.doesNotMatch(existing,/\/ip\/hotspot\/user\/add/)
+-  const ackFailure=native.slice(native.indexOf(':local ackData'))
+-  assert.match(ackFailure,/ACK do evento incerto; conta e sessão preservadas/)
+-  assert.doesNotMatch(ackFailure,/removeOwned|\/ip\/hotspot\/user\/remove/)
+-  const guest=candidate.slice(candidate.indexOf(':local guestCycle'))
+-  assert.match(guest,/activeByName/)
+-  assert.match(guest,/ACK do evento incerto; conta e sessão preservadas/)
++  for(const s of [native,candidate]){
++    const grant=s.slice(s.indexOf(':local applyGrant do={'),s.indexOf(':local prepareSingle do={'))
++    const active=grant.slice(0,grant.indexOf(':if ([$present $job false]'))
++    assert.match(active,/activeOwned/)
++    assert.match(active,/\$journalPut \$job "applied"/)
++    assert.doesNotMatch(active,/reset-counters|\/ip\/hotspot\/user\/add|active\/login/)
++    assert.ok(grant.indexOf('$journalPut $job "prepared"')<grant.indexOf('$provision $guestUser'))
++    assert.ok(grant.indexOf('reset-counters')<grant.indexOf('active/login'))
++    assert.ok(grant.indexOf('active/login')<grant.lastIndexOf('$journalPut $job "applied"'))
++    assert.match(grant,/limit-uptime=\(\(\$expiresAt - \$checkTime\)/)
++    assert.match(s,/ACK do evento incerto; conta e sessao preservadas/)
++    const cut=s.slice(s.indexOf(':local cutJournal do={'),s.indexOf(':local sendEventAck do={'))
++    assert.ok(cut.indexOf('$journalPut $j "revoking"')<cut.indexOf('/ip/hotspot/user/disable'))
++    assert.ok(cut.indexOf('/ip/hotspot/user/remove')<cut.indexOf('$journalPut $j "revoked"'))
++    assert.match(s,/Grant bloqueado por tombstone/)
++    const persist=s.slice(s.indexOf(':local journalPut do={'),s.indexOf(':local ownedUser do={'))
++    assert.doesNotMatch(persist,/password|timeout=/)
++    assert.match(persist,/Diario nao confirmado/)
++    assert.match(s,/Politica sensitive indisponivel/)
++    assert.match(s,/\$present \$record false/)
++    assert.match(s,/Recuperacao divergente/)
++  }
+ })
+--- a/routeros/latencia-eventos.sim.mjs
++++ b/routeros/latencia-eventos.sim.mjs
+@@ -10,7 +10,7 @@
+ export function trialSource(){
+   const src=buildEdgeHml()
+   const fetches=src.split('\n').filter(line=>line.includes('/tool/fetch'))
+-  if(fetches.length!==6)throw Error('Revisar operações de rede')
++  if(fetches.length!==7)throw Error('Revisar operações de rede')
+   let out=src
+   for(const line of fetches){
+     if(line.includes('"/device/queue"'))continue
+--- a/worker.js
++++ b/worker.js
+@@ -1356,9 +1356,24 @@
+       }
+     }
+ 
+-    const deviceRoutes = ["/device/ping", "/device/queue", "/device/ack", "/device/telemetry", "/device/manual-queue", "/device/manual-ack"];
++    const deviceRoutes = ["/device/ping", "/device/queue", "/device/ack", "/device/recover", "/device/telemetry", "/device/manual-queue", "/device/manual-ack"];
+     if (deviceRoutes.includes(path) && !authorized(request, env)) return unauthorized();
+ 
++    // Recovery is HML-only, authenticated, and admitted only in Event mode.
++    if (path === "/device/recover") {
++      if (url.origin !== PAID_HOMOLOGATION_ORIGIN || !env.EVENTS_EDGE ||
++          url.searchParams.get("source") !== "event" || url.searchParams.has("binding")) return json({ error: "not_found" }, 404);
++      if (request.method !== "POST") return json({ error: "method" }, 405);
++      try {
++        return await admitted(env, "event", () => env.EVENTS_EDGE.fetch(new Request("https://edge.invalid/device/events/recover", {
++          method: "POST", headers: { "Content-Type": request.headers.get("Content-Type") || "" },
++          body: request.body, duplex: "half", redirect: "manual"
++        })), () => json({ error: "event_inactive" }, 409));
++      } catch {
++        return json({ error: "event_unavailable" }, 503);
++      }
++    }
++
+     // Only the HML edge opts in. Never fall through to a commercial claim or ACK.
+     if ((path === "/device/queue" || path === "/device/ack") && url.searchParams.has("source")) {
+       if (url.origin !== PAID_HOMOLOGATION_ORIGIN || !env.EVENTS_EDGE ||
+--- a/worker.test.mjs
++++ b/worker.test.mjs
+@@ -1335,6 +1335,35 @@
+   };
+ }
+ 
++test('HML recovery authenticated and admitted only in Event mode', async t => {
++  const f = fixture();
++  t.after(() => f.db.close());
++  const h = setupMode(f);
++  const body = {id:'fixture',claim:'fixture-claim'};
++  const path = 'recover?source=event';
++  let requests = 0;
++  assert.equal((await h.device(path, body)).status,409);
++  assert.equal((await h.mode('event',0)).status,200);
++  assert.equal((await h.mode('event',1)).status,200);
++  f.env.EVENTS_EDGE.fetch = async request => {
++    requests++;
++    assert.equal(new URL(request.url).pathname,'/device/events/recover');
++    assert.equal(request.headers.has('authorization'),false);
++    assert.deepEqual(await request.json(),body);
++    return Response.json({job:null});
++  };
++  assert.equal((await h.device(path,body)).status,200);
++  assert.equal((await h.device(path)).status,405);
++  assert.equal((await h.device('recover',body)).status,404);
++  assert.equal((await worker.fetch(new Request(hmlOrigin+'/device/'+path,{method:'POST',body:'{}'}),f.env)).status,401);
++  assert.equal((await worker.fetch(new Request('https://example.invalid/device/'+path,{
++    method:'POST',headers:{Authorization:'Bearer '+f.env.FLASH_DEVICE_TOKEN},body:'{}'
++  }),f.env)).status,404);
++  f.db.exec("UPDATE flash_mode SET mode='drain-event'");
++  assert.equal((await h.device(path,body)).status,409);
++  assert.equal(requests,1);
++});
++
+ function setupBBProfile(f) {
+   setupMode(f);
+   const unused = { fetch() { assert.fail('unexpected binding call'); } };
+--- a/event-preview/nuvem/convidados.test.mjs
++++ b/event-preview/nuvem/convidados.test.mjs
+@@ -748,7 +748,8 @@
+     '$provision $saleMac','$provision $guestUser','$claimNext $cloudUrl','$claimNext $cloud ','$sendAck $cloudUrl','$sendAck $cloud ',':for attempt from=1 to=2','flashwifi-api-homologacao.']){
+     assert.ok(src.includes(fragment),fragment)
+   }
+-  assert.equal(src.split('/system/script/job/print').length,2)
++  assert.equal(src.split('/system/script/job/print').length,3)
++  assert.ok(src.includes('script="flashwifi-eventos"] > 0'))
+   assert.ok(!src.includes('/system/scheduler')&&!src.includes('/device/events/'))
+   for(const line of src.split('\n').filter(line=>line.includes('/tool/fetch'))){
+     assert.ok(line.includes('check-certificate=yes')&&line.includes('http-max-redirect-count=0'))
+--- a/event-preview/nuvem/fila.mjs
++++ b/event-preview/nuvem/fila.mjs
+@@ -99,7 +99,7 @@
+     WHERE s.id=? AND s.device=?`).bind(id,device).first()
+   if(!row)return null
+   if(row.state==='granting'){
+-    if((row.claim!==claim&&row.last_claim!==claim)||row.claim_until<=now||row.event_state!=='active')return null
++    if((row.claim!==claim&&row.last_claim!==claim)||row.claim_until<=now||row.expires_at<=now||!(row.event_state==='active'||(row.event_state==='paused'&&row.last_result==='applied')))return null
+     return {id:row.id,event:row.event,mac:row.mac,ip:row.ip,expires_at:row.expires_at,
+       claim:row.claim,claim_until:row.claim_until,action:'grant'}
+   }
+--- a/event-preview/nuvem/fila.test.mjs
++++ b/event-preview/nuvem/fila.test.mjs
+@@ -151,6 +151,8 @@
+   await updateEvent(db,{id:event,device,state:'paused'},112)
+   const recovered=await recoverEventJob(db,device,{id:original.id,claim:original.claim},113)
+   assert.equal(recovered.action,'grant')
++  const retry=await recoverEventJob(db,device,{id:original.id,claim:original.claim},114)
++  assert.deepEqual(retry,recovered)
+   assert.equal((await ack(recovered,'applied',114)).state,'active')
+   await updateEvent(db,{id:event,device,state:'ended'},115)
+   assert.equal(await recoverEventJob(db,device,{id:original.id,claim:recovered.claim},116),null)
+--- a/routeros/event-journal-model.mjs
++++ b/routeros/event-journal-model.mjs
+@@ -14,9 +14,11 @@
+   const record=router.journal.get(id)
+   return record?structuredClone(record):null
+ }
+-export function grantJournal(router,job,{now,claim,crashAt=null}={}){
++export function grantJournal(router,job,{now,claim,crashAt=null,present=true,sensitive=true}={}){
+   if(!Number.isSafeInteger(now)||!Number.isSafeInteger(job.expiresAt)||!claim)throw Error('invalid_grant')
+   if(now>=job.expiresAt)throw Error('grant_expired')
++  if(!present)throw Error('device_absent')
++  if(!sensitive)throw Error('sensitive_required')
+   let record=router.journal.get(job.id)
+   if(record?.corrupt)throw Error('journal_corrupt_review_required')
+   if(record&&(record.phase==='revoking'||record.phase==='revoked'))throw Error('stale_grant_blocked_by_tombstone')
+@@ -45,7 +47,11 @@
+     router.active.add(job.id)
+   }
+   crash(crashAt,'after_login')
++  router.journal.set(job.id,{...record,phase:'applied'})
++  crash(crashAt,'before_ack')
+   router.acks.push({id:job.id,claim,result:'applied'})
++  crash(crashAt,'after_ack')
++  router.journal.set(job.id,{...record,phase:'confirmed'})
+   return {result:'applied',recovered:!job.password}
+ }
+ export function revokeJournal(router,job,{claim,crashAt=null}={}){
+--- a/routeros/event-journal-model.test.mjs
++++ b/routeros/event-journal-model.test.mjs
+@@ -7,7 +7,7 @@
+ const attempt=(fn,point)=>assert.throws(()=>fn(),error=>error.point===point)
+ 
+ test('diário persistente recupera grant após queda em cada fronteira física',()=>{
+-  for(const point of ['after_prepared','after_user','after_login']){
++  for(const point of ['after_prepared','after_user','after_login','before_ack','after_ack']){
+     const router=createJournalRouter()
+     attempt(()=>grantJournal(router,job,{now:1800000000,claim:'claim-1',crashAt:point}),point)
+     rebootJournalRouter(router)
+@@ -76,3 +76,24 @@
+   assert.throws(()=>grantJournal(other,{...job,ip:'10.88.80.22',password:undefined},{now:1800000001,claim:'claim-2'}),/journal_identity_conflict/)
+   assert.throws(()=>grantJournal(createJournalRouter(),job,{now:job.expiresAt,claim:'claim-1'}),/grant_expired/)
+ })
++
++test('recuperação sem presença ou sensitive não altera diário, senha, sessão ou contador',()=>{
++  const router=createJournalRouter()
++  grantJournal(router,job,{now:job.expiresAt-60,claim:'first'})
++  const password=router.users.get(job.id).password
++  rebootJournalRouter(router)
++  const before=readJournal(router,job.id)
++  const resets=router.counterResets
++  for(const options of [{present:false},{sensitive:false}]){
++    assert.throws(()=>grantJournal(router,job,{now:job.expiresAt-30,claim:'second',...options}))
++    assert.deepEqual(readJournal(router,job.id),before)
++    assert.equal(router.active.size,0)
++    assert.equal(router.counterResets,resets)
++    assert.equal(router.users.get(job.id).password,password)
++  }
++  grantJournal(router,{...job,password:undefined},{now:job.expiresAt-10,claim:'second'})
++  assert.equal(router.users.get(job.id).limitUptime,10)
++  assert.equal(router.users.get(job.id).password,password)
++  assert.equal(readJournal(router,job.id).phase,'confirmed')
++  assert.ok(!JSON.stringify(readJournal(router,job.id)).includes(password))
++})
+--- a/routeros/README.md
++++ b/routeros/README.md
+@@ -60,3 +60,12 @@
+ - Consequência: a compatibilidade multi-token está publicada no código, mas não aceita ainda os três tokens RouterOS divergentes. A telemetria continua usando `FLASH_DEVICE_TOKEN` como fallback de HMAC. A rotação do token sem fixar primeiro `FLASH_TELEMETRY_HMAC_KEY` pode alterar `client_key` e fragmentar a identidade histórica dos clientes.
+ - Próxima ação exige autorização explícita para gravar secrets de produção. Antes disso, preparar uma operação local controlada que leia os três tokens no RouterOS, componha a lista somente em memória e a envie diretamente ao Wrangler sem imprimir, salvar ou devolver valores. Obter e preservar a chave HMAC atualmente efetiva de `FLASH_DEVICE_TOKEN` sem revelá-la também é pré-requisito.
+ - Nenhum secret foi gravado e nenhum script/perfil/scheduler foi alterado no MikroTik durante esta verificação.
++
++## Candidato HML: recuperação de eventos após reinício (22/12/2026)
++
++- Fonte standalone: `event-preview/nuvem/executor-bancada.rsc`. O builder `routeros/edge-eventos-hml.mjs` reutiliza o provisionamento, a consulta e o ACK compartilhados, com transporte coordenado HML. O caminho isolado permanece `/device/events/recover`; o edge usa `POST /device/recover?source=event`, restrito à origem HML, autenticação e admissão em modo Evento (nunca Pago/drenagem).
++- Diário sem credenciais: entradas estáticas em address-list com namespace `fw80-journal-<id>`, uma lista por operação para evitar colisões de IP reutilizado com tombstones antigos. Não conectar esse namespace a regras de firewall. Comentário JSON posicional versionado (máximo 255 caracteres): versão, ID, evento, MAC, IP, prazo absoluto, claim, fase. Fases prepared, applied, confirmed, revoking, revoked. A fase confirmed evita ACK repetido em toda execução. Não há expurgo automático.
++- O código relê e compara o diário após cada transição. Antes de qualquer criação/relogin, confirma identidade, DHCP/host e prazo. Senha recuperada somente da conta Hotspot existente com leitura efetiva `/ip/hotspot/user/get ... password`; ausência, máscara ou erro de acesso abortam sem expor conteúdo. Script e scheduler precisam de política sensitive além das permissões já existentes. Validar essa leitura em bancada sem imprimir a senha. Se já houver sessão física válida, não faz login nem reset.
++- Reinício sem sessão física: obter claim de recuperação somente com cliente presente. Reusar a conta, resetar contadores, aplicar tempo restante e confirmar sessão; o vencimento original é aplicado também pela limpeza local. Tombstone precede o corte; uma revogação interrompida é retomada offline, sem restaurar acesso. A seleção de recuperação é circular e limitada a uma tentativa por ciclo. O guard impede execução duplicada do edge e concorrência com o executor legado.
++- Pré-requisito de instalação: drenar eventos antigos pelo executor anterior e comprovar ausência de contas `flash-event:event80-*` não registradas; não usar este candidato para migrar contas sem diário. Não instalar os dois executores simultaneamente. A lista deve permanecer estática e sem timeout. Preservar a cópia de rollback original. Não apagar tombstones nem restaurar D1 antigo isoladamente.
++- Limitações: suíte local e testes textuais não são parser real RouterOS. O readback confirma visibilidade da configuração, não garante flush atômico em perda súbita de energia; validar reboot normal e corte de energia em bancada. Confirmar limite de comentário, serialização JSON, list names, política sensitive, contador, ausência de cookie automático e expiração offline no firmware 7.21.4. Medir uso de memória/armazenamento e latência com muitos tombstones antes da produção. Validar relógio confiável após boot; o código rejeita epoch claramente inválido, mas não prova sincronismo NTP. Nenhum RSC importado ou publicado.

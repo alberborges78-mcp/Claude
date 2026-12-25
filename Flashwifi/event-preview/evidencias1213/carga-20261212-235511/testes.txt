@@ -1,0 +1,22 @@
+✔ Transporte fail (60.1884ms)
+✔ Transporte uncertain (4.124ms)
+✔ Transporte delay (3.7401ms)
+✔ Transporte duplicate (3.5411ms)
+✔ Vínculo, uso único e corrida na confirmação (6.0759ms)
+✔ Reenvio e validade exata (4.2417ms)
+✔ Limites por dispositivo e por telefone (12.6489ms)
+✔ Ticket curto renovado apenas com contexto atual do simulador (46.022ms)
+✔ Eventos simultâneos por rede e equipamento, reconexão e revogação individual (16.2293ms)
+✔ Prioridade pago (5.8148ms)
+✔ Prioridade manual (5.5731ms)
+✔ Fila atrasada e troca de contexto antes da concessão (7.0972ms)
+✔ Perda de ACK e vencimento local com agente e nuvem fora (7.7282ms)
+✔ Suspensão preserva sessão e impede nova entrada (9.4304ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 352.0777

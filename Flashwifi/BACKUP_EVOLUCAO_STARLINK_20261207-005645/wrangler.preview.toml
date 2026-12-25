@@ -1,0 +1,17 @@
+name = "flashwifi-api-homologacao"
+main = "worker.js"
+compatibility_date = "2026-11-09"
+workers_dev = true
+
+[assets]
+directory = "./portal"
+binding = "ASSETS"
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "flashwifi-db-preview"
+database_id = "5ab15dac-6a0d-49a3-9d99-8b2d6e66167b"
+
+[triggers]
+crons = ["* * * * *"]

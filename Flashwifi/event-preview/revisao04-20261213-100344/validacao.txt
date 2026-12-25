@@ -1,0 +1,16 @@
+Abrindo atalho local...
+Autenticando...
+Verificando caixa
+Conferido na mesma aba: Relatório de recebimentos
+Verificando contratos
+Conferido na mesma aba: Contratos
+1050 Relatório de recebimentos Menu recolhido: True
+1050 Contratos Menu recolhido: True
+390 Relatório de recebimentos Menu recolhido: True
+390 Contratos Menu recolhido: True
+1366 Relatório de recebimentos Menu recolhido: False
+1366 Contratos Menu recolhido: False
+contrato 17427 692f1bda8d48498c3246a44952e1dd1473ae5fd4cca2e0cd40dd00601bc045dd
+termo 3590 fe1da3e91eb31ab0547d2ac9067c51a6b7e307dad511a66946be18b15f8c1765
+aditivo 17602 cf7fa148d7c854d76c156eff769444a82dfb5fc7563c3b55bc029e18d2a5db74
+recibo 3203 5ce5f51ca856a5066ad88ddc893a69f5f257dd9a81b1fe4c71658b1314c7c0f2

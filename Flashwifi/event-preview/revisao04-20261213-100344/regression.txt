@@ -1,0 +1,12 @@
+C:\Users\Alecrim\Claude\Flashwifi\event-preview\evidencias1213\regressao-20261213-100413-210425
+node event-preview/model.test.mjs 0
+node event-preview/contracts/core.test.mjs 0
+node event-preview/contracts/revisao.test.mjs 0
+http://127.0.0.1:4250
+C:\Python314\python.exe -B C:\Users\Alecrim\Claude\Flashwifi\event-preview\contracts\browser04.py http://127.0.0.1:4250 0
+C:\Python314\python.exe -B C:\Users\Alecrim\Claude\Flashwifi\event-preview\contracts\extra.py http://127.0.0.1:4250 0
+C:\Python314\python.exe -B C:\Users\Alecrim\Claude\Flashwifi\event-preview\contracts\restart.py http://127.0.0.1:4250 0
+C:\Python314\python.exe -B C:\Users\Alecrim\Claude\Flashwifi\event-preview\contracts\legacy.py C:\Users\Alecrim\Backups\Flashwifi\Rev01_20261212_224943 http://127.0.0.1:4250 0
+C:\Python314\python.exe -B C:\Users\Alecrim\Claude\Flashwifi\event-preview\browser.py http://127.0.0.1:4250 0
+C:\Python314\python.exe -B C:\Users\Alecrim\Claude\Flashwifi\event-preview\visual.py http://127.0.0.1:4250 0
+PASS

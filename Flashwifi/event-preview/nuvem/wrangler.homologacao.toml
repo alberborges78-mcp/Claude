@@ -1,0 +1,19 @@
+# Perfil histórico do executor separado. A homologação integrada usa
+# previews-isolados/wrangler.eventos.toml e previews-isolados/wrangler.hml.toml.
+name = "flashwifi-eventos-hml-1214"
+main = "worker-web.mjs"
+compatibility_date = "2026-12-14"
+workers_dev = true
+preview_urls = false
+
+[vars]
+FLASH_MODE_CONTROL = "exclusive"
+EVENT_SHARED_EDGE = "false" # enable only after draining the legacy executor
+EVENT_DEVICE_ID = "rb-eventos-hml-simulado"
+EVENT_GUEST_ORIGIN = "https://flashwifi-eventos-hml-1214.alberborges78.workers.dev"
+EVENT_SINGLE_ORIGIN = "https://bancada-flashwifi.sevenservicos-ap.com.br"
+
+[[d1_databases]]
+binding = "EVENT_DB"
+database_name = "flashwifi-eventos-hml-1214"
+database_id = "4eb5d268-6309-44c4-ab25-0fa270b08623"

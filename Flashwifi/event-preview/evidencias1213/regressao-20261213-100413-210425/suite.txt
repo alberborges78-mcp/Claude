@@ -1,0 +1,83 @@
+✔ meia-noite, fuso, limites e datas (29.8857ms)
+✔ conflitos, início manual, preservação, pausa, retomada e revogação isolada (337.9515ms)
+✔ ativação e encerramento automáticos, duplicação e cancelamento (283.6824ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 660.892
+✔ CPF e CNPJ tradicionais (1.6843ms)
+✔ centavos, pacote, acréscimos, desconto percentual e desconto fixo (0.9451ms)
+✔ vencimentos em meses curtos, entrada, resto e saldo exato (3.5973ms)
+✔ parciais, duplicidade, atraso, quitação e cancelamento financeiro separado (27.4238ms)
+✔ extenso, sequência anual e CSV (1.1558ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43.8091
+✔ estados, inclusive o último dia do vencimento em Belém (29.1198ms)
+✔ diferença, correção e proteção de valores (0.7273ms)
+✔ cancelados preservam recebido e não aumentam a dívida (1.9519ms)
+✔ rascunho com adiantamento só entra no contratado e na dívida após agendar (1.6506ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43.0463
+Participantes + auditoria 321
+contrato 4 A4 17485
+aditivo 4 A4 17679
+termo 1 A4 3787
+recibo 1 A4 3187
+quitacao 1 A4 3205
+contrato-pf 4 A4 17517
+PASS interfaces, documentos, caixa, regressões e cinco dimensões
+PASS imagens, atalho de exemplo, concorrencia, edicao simulada, 20 eventos, filtros e ressalvas
+PASS reinicio servidor http://127.0.0.1:4251 UUID, contrato, recibo, edicao, correcao e auditoria
+PASS contrato, recebimento e recibo anteriores; mesmo nome com UUID diferente ficou pendente
+A4 [b'/MediaBox [0 0 594.95996 841.91998]']
+PASS navegador, fluxos, isolamento HTTP, teclado, filtros, persistencia, midias, A4
+FLASH WIFI
+Visão geral
+Clientes e acessos
+EVENTOS
+Visão geral
+Meus eventos
+Contratos
+Participantes
+Auditoria
+Relatório de recebimentos
+Vendas e financeiro
+Editar planos
+EVENTOS / DADOS SIMULADOS
+Visão geral
++ NOVO EVENTO
+Eventos ativos
+1
+Participantes conectados
+43
+Participantes autenticados
+63
+Contatos para marketing
+42
+Ativo
+America/Belem
+Festival das Águas
+
+Horizonte Produções
+
+Tempo restante
+02:39:09
+Estação das Docas · Belém
+FlashWiFi Evento
+console []

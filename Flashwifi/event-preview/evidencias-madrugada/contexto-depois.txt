@@ -1,0 +1,14 @@
+✔ desligado sem opção explícita, vínculo ao ponto e isolamento em queda (59.1455ms)
+✔ recuperação sem dupla autorização · ack (10.2472ms)
+✔ recuperação sem dupla autorização · router-off (10.3738ms)
+✔ proteção após entrada · pago (11.2629ms)
+✔ proteção após entrada · manual (8.7612ms)
+✔ mudança da observação após conexão e encerramento sem ticket antigo (10.0858ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 282.1128

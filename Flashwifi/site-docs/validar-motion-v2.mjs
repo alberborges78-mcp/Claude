@@ -1,0 +1,18 @@
+import { writeFile } from 'node:fs/promises';
+const targets=await (await fetch('http://127.0.0.1:9333/json/list')).json();
+const target=targets.find(x=>x.type==='page'&&x.webSocketDebuggerUrl);
+const ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});
+let id=0;const pending=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id&&pending.has(m.id)){pending.get(m.id)(m);pending.delete(m.id);}};
+const send=(method,params={})=>new Promise(resolve=>{const n=++id;pending.set(n,resolve);ws.send(JSON.stringify({id:n,method,params}));});
+await send('Runtime.enable');await send('Page.enable');
+await send('Emulation.setDeviceMetricsOverride',{width:1440,height:950,deviceScaleFactor:1,mobile:false});
+await send('Page.navigate',{url:'https://flashwifi.sevenservicos-ap.com.br/?motion-v2-check=1'});
+await new Promise(r=>setTimeout(r,1800));
+const desktop=await send('Runtime.evaluate',{expression:"(async()=>{const ring=document.querySelector('.ring-one'),signal=document.querySelector('.hero-signal');const a=getComputedStyle(ring).transform,s=getComputedStyle(signal).transform;await new Promise(r=>setTimeout(r,900));const b=getComputedStyle(ring).transform,t=getComputedStyle(signal).transform;return {viewport:innerWidth+'x'+innerHeight,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,motionReady:document.documentElement.classList.contains('motion-ready'),revealTotal:document.querySelectorAll('[data-reveal]').length,revealVisibleAtTop:document.querySelectorAll('[data-reveal].is-visible').length,ringAnimation:getComputedStyle(ring).animationName,ringDuration:getComputedStyle(ring).animationDuration,ringMoves:a!==b,signalAnimation:getComputedStyle(signal).animationName,signalDuration:getComputedStyle(signal).animationDuration,signalPulses:s!==t,cssVersion:performance.getEntriesByType('resource').find(x=>x.name.includes('styles.css'))?.name,jsVersion:performance.getEntriesByType('resource').find(x=>x.name.includes('script.js'))?.name}})()",awaitPromise:true,returnByValue:true});
+const reveal=await send('Runtime.evaluate',{expression:"(async()=>{window.scrollTo(0,1000);await new Promise(r=>setTimeout(r,1100));return {scrollY,visible:document.querySelectorAll('[data-reveal].is-visible').length,total:document.querySelectorAll('[data-reveal]').length,cardOpacity:getComputedStyle(document.querySelector('.audience-card')).opacity}})()",awaitPromise:true,returnByValue:true});
+const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});await writeFile('C:\\Users\\Alecrim\\Claude\\Flashwifi\\site-docs\\validacao-motion-v2-desktop.png',Buffer.from(shot.result.data,'base64'));
+await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+await send('Page.navigate',{url:'https://flashwifi.sevenservicos-ap.com.br/?motion-v2-mobile=1'});await new Promise(r=>setTimeout(r,1800));
+const mobile=await send('Runtime.evaluate',{expression:"({viewport:innerWidth+'x'+innerHeight,documentWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth,horizontalOverflow:document.documentElement.scrollWidth>innerWidth,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,signalAnimation:getComputedStyle(document.querySelector('.hero-signal')).animationName,signalDuration:getComputedStyle(document.querySelector('.hero-signal')).animationDuration,headerPhone:!!document.querySelector('.header-phone')})",returnByValue:true});
+console.log('DESKTOP',JSON.stringify(desktop.result?.result?.value));console.log('SCROLL_REVEAL',JSON.stringify(reveal.result?.result?.value));console.log('MOBILE',JSON.stringify(mobile.result?.result?.value));
+ws.close();

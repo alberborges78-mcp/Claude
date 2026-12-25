@@ -1,0 +1,12 @@
+{
+  "obra": "flashwifi",
+  "tipo": "cloudflare_d1_migration",
+  "destino": "25d568322ce00fab6da4e52ba223f66f/4eb5d268-6309-44c4-ab25-0fa270b08623",
+  "origem": "f7bcf83ff65bb35d0c4fe953ea06d5057fb5fb4249dc839aad8aff0f305bb75f",
+  "parametros": {
+    "ambiente": "homologacao",
+    "banco": "eventos",
+    "arquivo": "event-preview/nuvem/convidados-unicidade-003.sql",
+    "sha256": "b80c0a4c80a29c177846010eae1e755fbce6d91e7492c2235753397e1ff77f19"
+  }
+}

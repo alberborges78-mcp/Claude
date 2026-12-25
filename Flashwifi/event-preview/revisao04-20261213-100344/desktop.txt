@@ -1,0 +1,5 @@
+foreground: False
+Desktop Default: False
+Contratos · Eventos · Flash WiFi: Google Chrome for Testing
+False
+10;10;1050;700

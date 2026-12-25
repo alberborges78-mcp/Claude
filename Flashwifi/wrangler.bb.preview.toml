@@ -1,0 +1,44 @@
+name = "flashwifi-api-homologacao"
+main = "worker-hml.mjs"
+compatibility_date = "2026-11-09"
+workers_dev = true
+
+[assets]
+directory = "./portal"
+binding = "ASSETS"
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "flashwifi-db-preview"
+database_id = "5ab15dac-6a0d-49a3-9d99-8b2d6e66167b"
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+FLASH_MODE_CONTROL = "exclusive"
+BB_TRANSPORT = "relay"
+BB_RELAY_URL = "https://webhook-flashwifi-hml.sevenservicos-ap.com.br/api/bb-pix"
+PAYMENT_PROVIDER = "bb"
+BB_PIX_ENV = "sandbox"
+
+# Após cadastrar um certificado exclusivo para o FlashWi-Fi, ative o binding.
+[[mtls_certificates]]
+binding = "BB_MTLS"
+certificate_id = "47212d18-4773-4c36-851b-0b1dc3df45e9"
+
+[[services]]
+binding = "EVENTS_ADMIN"
+service = "flashwifi-eventos-hml-1214"
+entrypoint = "EventAdministration"
+
+[[services]]
+binding = "EVENTS_EDGE"
+service = "flashwifi-eventos-hml-1214"
+entrypoint = "EventEdge"
+
+[[services]]
+binding = "EVENTS_GUEST"
+service = "flashwifi-eventos-hml-1214"
+entrypoint = "EventGuest"

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cadastro de convidados · Flash WiFi</title>
+<style nonce="OPEN_NONCE">
+<!-- OPEN_STYLES -->
+.event-shell main{min-width:0}
+#eventos-abertos{display:grid;gap:14px}
+#eventos-abertos p{margin:8px 0}
+#eventos-abertos .tools{margin-top:10px}
+#eventos-abertos a{overflow-wrap:anywhere}
+.guest-list summary{cursor:pointer}
+.guest-list ul{padding-inline-start:22px}
+.guest-list li{margin:12px 0}
+</style>
+<body><div class="shell event-shell">
+<!-- OPEN_SIDEBAR -->
+<main>
+<!-- OPEN_NAV -->
+<header><h1>Cadastro de convidados</h1></header>
+<p id="preparo"></p>
+<p id="resultado" role="status"></p>
+<p id="falha" role="alert"></p>
+<div id="eventos-abertos"></div>
+</main>
+</div>
+<script nonce="OPEN_NONCE">
+const el=id=>document.getElementById(id)
+const selected=new URLSearchParams(location.search).get('evento')
+let previous
+function node(tag,text){
+  const n=document.createElement(tag)
+  n.textContent=text
+  return n
+}
+async function api(path,body){
+  const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+  const result=await r.json()
+  if(!r.ok)throw Error(result.error==='unavailable'?'Serviço de eventos indisponível.':result.error||'Operação indisponível.')
+  return result
+}
+function control(tools,event,action,label){
+  const button=node('button',label)
+  button.onclick=async()=>{
+    if(action==='end'&&!confirm('Encerrar as entradas e revogar todas as sessões deste evento?'))return
+    for(const item of tools.querySelectorAll('button'))item.disabled=true
+    el('falha').textContent=''
+    try{
+      await api('controle',{id:event.id,action})
+      el('resultado').textContent=action==='end'?'Encerramento solicitado. Aguardando a confirmação do MikroTik.':'Operação confirmada.'
+      await render()
+    }catch(error){
+      el('falha').textContent=error.message
+    }finally{
+      for(const item of tools.querySelectorAll('button'))item.disabled=false
+    }
+  }
+  tools.append(button)
+}
+function date(value){return value.slice(0,10).split('-').reverse().join('/')+' '+value.slice(11,16)}
+const sessionStatus={pending:'aguardando executor',granting:'aguardando ACK',active:'ativa',
+  revoking:'em encerramento',closed:'encerrada',expired:'expirada'}
+const verification={verified:'verificado',unverified:'não verificado',unavailable:'indisponível no cadastro anterior'}
+function guestList(event){
+  const details=node('details','')
+  details.className='guest-list'
+  const list=node('ul','')
+  const result=node('p','')
+  result.setAttribute('role','status')
+  const exportButton=node('button','Exportar CSV')
+  exportButton.type='button'
+  exportButton.onclick=async()=>{
+    exportButton.disabled=true
+    result.textContent='Preparando exportação…'
+    try{
+      const query=new URLSearchParams({evento:event.id,export:'csv'})
+      const response=await fetch(openAdminPath+'lista?'+query,{cache:'no-store',credentials:'same-origin'})
+      if(!response.ok)throw Error('Não foi possível exportar os convidados.')
+      const blob=await response.blob(),url=URL.createObjectURL(blob)
+      const link=node('a','')
+      link.href=url;link.download='convidados-'+event.id+'.csv'
+      document.body.append(link);link.click();link.remove()
+      setTimeout(()=>URL.revokeObjectURL(url),1000)
+      result.textContent='Arquivo CSV preparado. Contém dados pessoais e deve ser protegido.'
+    }catch(error){result.textContent=error.message}
+    finally{exportButton.disabled=false}
+  }
+  const more=node('button','Carregar mais')
+  more.hidden=true
+  details.append(node('summary','Convidados cadastrados'),list,result,exportButton,more)
+  let next=null
+  async function load(after){
+    more.disabled=true
+    try{
+      const query=new URLSearchParams({evento:event.id})
+      if(after)query.set('depois',after)
+      const data=await api('lista?'+query)
+      if(!after)list.replaceChildren()
+      for(const guest of data.guests){
+        const item=node('li','')
+        item.append(node('strong',guest.name),
+          node('p',`Celular ${guest.phone||'indisponível'} · E-mail ${guest.email||'indisponível'} (${verification[guest.verification]})`),
+          node('p',`Sessão ${guest.id} (${sessionStatus[guest.session]})`))
+        if(guest.canWithdraw){
+          const button=node('button','Registrar retirada de marketing')
+          button.onclick=async()=>{
+            button.disabled=true
+            try{
+              await api('controle',{id:event.id,action:'withdraw-marketing',access:guest.id})
+              await load()
+            }catch(error){result.textContent=error.message}
+            finally{button.disabled=false}
+          }
+          item.append(button)
+        }
+        list.append(item)
+      }
+      result.textContent=list.children.length?'':'Nenhum convidado cadastrado.'
+      next=data.next
+      more.hidden=!next
+    }catch(error){result.textContent=error.message}
+    finally{more.disabled=false}
+  }
+  more.onclick=()=>load(next)
+  details.ontoggle=()=>{if(details.open)load()}
+  return details
+}
+function card(event){
+  const box=node('article','')
+  box.className='panel'
+  box.append(node('h2',event.name),node('p',date(event.starts)+' a '+date(event.ends)+' · horário de Belém'))
+  const tools=node('div','')
+  tools.className='tools'
+  if(event.state){
+    const ended=event.state==='ended'||event.expired
+    const status=ended?(event.pending?'Aguardando confirmação de corte':'Encerrado'):
+      event.state==='paused'?'Entradas suspensas':'Portal disponibilizado no horário do evento'
+    box.append(node('p',status),node('p',event.guests+' convidado(s) cadastrado(s) · '+event.active+' sessão(ões) ativa(s)'))
+    if(event.guests)box.append(guestList(event))
+    if(!ended&&event.portalUrl){
+      const link=node('a','Abrir portal de convidados')
+      link.href=event.portalUrl
+      link.target='_blank'
+      link.rel='noopener'
+      tools.append(link)
+    }
+    if(event.state!=='ended'){
+      if(!event.expired){
+        const paused=event.state==='paused'
+        control(tools,event,paused?'resume':'pause',paused?'Retomar entradas':'Suspender entradas')
+      }
+      control(tools,event,'end','Encerrar evento')
+    }
+  }else control(tools,event,'publish','Disponibilizar portal')
+  box.append(tools)
+  return box
+}
+async function render(){
+  const {events,ready}=await api('dados')
+  const revision=JSON.stringify([events,ready])
+  if(previous===revision)return
+  previous=revision
+  el('preparo').textContent=ready?'':'O cadastro depende da configuração do portal e do vínculo na rede do evento.'
+  const displayed=selected?events.filter(event=>event.id===selected):events
+  const list=el('eventos-abertos')
+  list.replaceChildren(...displayed.map(card))
+  if(!displayed.length)list.append(node('p','Nenhum evento cadastrado para exibir.'))
+}
+async function refresh(){
+  try{
+    if(!document.querySelector('#eventos-abertos button:disabled'))await render()
+  }catch(error){el('falha').textContent=error.message}
+}
+refresh()
+setInterval(refresh,5000)
+</script>
+</body>
+</html>

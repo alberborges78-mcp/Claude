@@ -1,0 +1,53 @@
+✔ Envio normal (60.4518ms)
+✔ Envio duplicate (11.9308ms)
+✔ Envio fail (9.3893ms)
+✔ Envio offline (10.4926ms)
+✔ Envio uncertain (8.775ms)
+✔ Bloqueio da resposta tardia · pause (8.7714ms)
+✔ Bloqueio da resposta tardia · end (8.5788ms)
+✔ Bloqueio da resposta tardia · correct (8.0748ms)
+✔ Bloqueio da resposta tardia · expiry (7.9928ms)
+✔ Bloqueio da resposta tardia · offline (7.8092ms)
+✔ Bloqueio da resposta tardia · terms (11.0838ms)
+✔ Bloqueio da resposta tardia · attempt (9.9444ms)
+✔ Bloqueio da resposta tardia · supersede (10.8309ms)
+✔ Deduplicação limitada, expiração e recusa em saturação (1.2263ms)
+✔ desligado sem opção explícita, vínculo ao ponto e isolamento em queda (69.0295ms)
+✔ recuperação sem dupla autorização · ack (12.3523ms)
+✖ recuperação sem dupla autorização · router-off (24.5023ms)
+✔ proteção após entrada · pago (12.9222ms)
+✔ proteção após entrada · manual (9.7109ms)
+✔ Ticket curto renovado apenas com contexto atual do simulador (35.9228ms)
+✔ Eventos simultâneos por rede e equipamento, reconexão e revogação individual (14.7612ms)
+✔ Prioridade pago (4.1469ms)
+✔ Prioridade manual (4.391ms)
+✔ Fila atrasada e troca de contexto antes da concessão (5.2997ms)
+✔ Perda de ACK e vencimento local com agente e nuvem fora (5.9785ms)
+✔ Suspensão preserva sessão e impede nova entrada (6.8823ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 25
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 572.0293
+
+✖ failing tests:
+
+test at event-preview\madrugada\network.test.mjs:49:40
+✖ recuperação sem dupla autorização · router-off (24.5023ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(!a.d.person.online)
+  
+      at TestContext.<anonymous> (file:///C:/Users/Alecrim/Claude/Flashwifi/event-preview/madrugada/network.test.mjs:58:9)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

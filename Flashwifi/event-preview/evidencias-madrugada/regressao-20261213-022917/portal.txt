@@ -1,0 +1,9 @@
+http://127.0.0.1:56532 http://127.0.0.1:56533
+OK carrossel, retomada, isolamento de caixa, corrida, uso único e consentimento opcional
+OK cinco erros, prazo, reenvio, troca de telefone e retirada de consentimento
+OK indisponibilidade, falha, incerteza, recuperação manual, atraso e duplicação
+OK painel e timeout de 35 segundos
+Seções recolhíveis 2
+OK controles administrativos e contadores
+A {'health': 14, 'posts': 13, 'pending': 0, 'sent': 7, 'failed': 2, 'review': 2, 'invalid': 3, 'transactions': 0} B {'health': 1, 'posts': 1, 'pending': 0, 'sent': 1, 'failed': 0, 'review': 0, 'invalid': 0, 'transactions': 0}
+PASS pausa, encerramento, eventos isolados, entrega tardia e reinício seguro

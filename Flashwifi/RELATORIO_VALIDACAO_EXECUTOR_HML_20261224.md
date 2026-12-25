@@ -1,0 +1,22 @@
+# FlashWiFi ? valida??o do executor dedicado Eventos HML em 24/12/2026
+
+## Autoriza??o e limites
+Operador autorizou valida??o, instala??o e ativa??o controladas exclusivamente na bancada HML, com WAN inicial bloqueada. A instala??o/ativa??o ficou condicionada ? aprova??o do parser e aos controles de isolamento. N?o houve deploy, altera??o de secrets, D1, produ??o, modo Pago, firewall ou configura??es comerciais.
+
+## Evid?ncias verificadas
+- RB750r2 serial conferido com o ID HML, RouterOS 7.21.4 long-term, arquitetura mipsbe. Antes: ~21,8 MB mem?ria livre e 3,8 MB de flash. TLS/CA/fingerprint conferidos.
+- Arquivos inertes j? presentes no roteador. Leitura em partes via /rest/file/read conferiu SHA-256 byte a byte com o gerador atual e c?pias aprovadas: guarda 4685 B (0faf4f3644248b841ab1560a808a3be14e749cb03df3329136247c851c403f7b); executor 30458 B (8a0dd1f5259f4d41de2754f1a501a24fc664b5b8bc856e8ba98a3092b98cae29); rollback 3623 B (031770133b3a46e8c86857388e891b8aa24de0012645200373f6f2c3674acc89).
+- Testes locais dedicados: 3/3. Dry-run guarda e rollback via REST POST /rest/import com verbose=yes e dry-run=yes: HTTP 200 ret=true; invent?rio pr?/p?s id?ntico. A API n?o retorna a mensagem literal do terminal. Evid?ncias .safety/exec-hml-parser-guard-20261224.json e .safety/exec-hml-parser-rollback-20261224.json.
+- Executor principal: primeira tentativa do dry-run excedeu timeout local de 25s; ap?s recupera??o do roteador e invent?rio id?ntico, segunda tentativa com 65s retornou HTTP 400 Session closed (limite de 60s documentado do REST RouterOS). Invent?rio permaneceu id?ntico.
+- Alternativa ass?ncrona usou o MESMO /import file-name=fw80-eventos-hml.dry-run.rsc verbose=yes dry-run, via /rest/execute, com marcadores de log e job retornado *24. N?o foi obtido marcador final. CPU chegou a 100%; carga sustentada foi considerada incompat?vel com o requisito de preservar o caminho comercial. Job *24 foi confirmado no invent?rio com mesma identidade e sem nome de script comercial. Cancelado exclusivamente esse job via DELETE /rest/system/script/job/*24, HTTP 204. Ap?s cancelamento, job ausente e CPU 10?11%.
+- Hashes comparados para scripts, schedulers, contas/sess?es hotspot, VLAN, DHCP, regras de firewall, hotspot e rotas: todos iguais ao inicial. Sem executor HML instalado e sem novos schedulers. WAN de Eventos permaneceu bloqueada.
+- Contadores dos schedulers comerciais apareceram reiniciados ap?s carga do parser (causa exata n?o confirmada); n?o houve altera??o estrutural nem reboot indicado pelo uptime. Agendadores continuaram habilitados e contadores voltaram a avan?ar: edge 46?53, telemetria 7?8, manual 23?26. N?o houve teste de compra/navega??o real do Pago nesta rodada.
+- Backups D1 HML em backups/eventos-hml-20261224/antes-executor-1559 (ACL restrita): coordenador-hml.sql 25278 B SHA-256 787f3c4ea22117b3689a868d9aec003fded7c74ff630669e52979bda89e366ab; eventos-hml.sql 31867 B SHA-256 35351a70684ba9fbb4a1df3904dd1f870efc68964f9080fe99d66977f2d4bd2d. Restaurados em SQLite em mem?ria, integrity_check=ok, zero viola??es FK. Exporta??es exclusivamente dos UUIDs HML previstos, sem escrita de dados; o procedimento pode interromper consultas brevemente na pr?pria HML.
+
+## Parecer
+GUARDA E ROLLBACK: parser aceito pela API. EXECUTOR PRINCIPAL: inconclusivo por satura??o e limite de tempo. N?O INSTALAR, N?O PROVISIONAR CREDENCIAIS, N?O ATIVAR e N?O LIBERAR WAN nesta rodada. A submiss?o f?sica e persist?ncia do cadastro j? foram confirmadas anteriormente. O ACK e libera??o Hotspot continuam pendentes. A janela tempor?ria vigente termina 16:10 Bel?m; preservar o cadastro, n?o modificar hor?rios/estado diretamente.
+
+## Retomada recomendada
+Revisar a complexidade do executor de 30,4 KB para RB750r2 (64 MB), investigar custo de compila??o do bloco inerte, e construir candidato menor/modular, mantendo prova, permit, ACK, isolamento, revoga??o, guarda offline e escopo. Validar unitariamente e parser em partes isoladas sem substituir o teste integral da composi??o; preferir lab CHR/RouterOS e depois janela de bancada com limite de CPU e rollback. Sem ativa??o em RB at? comprovar desempenho e capacidade. N?o considerar o dry-run atual prova de falha sint?tica; ele n?o produziu resultado final. Antes de retomar a sess?o f?sica, conferir estado do evento/cadastro e criar nova janela autorizada se necess?rio.
+
+Fontes oficiais: https://manual.mikrotik.com/docs/developer-guides/rest-api/ (limite REST 60 s), https://manual.mikrotik.com/docs/cli-reference/import/ (dry-run/verbose).

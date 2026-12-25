@@ -1,0 +1,10 @@
+{
+  "obra": "flashwifi-eventos-hml",
+  "tipo": "cloudflare_worker_deploy",
+  "destino": "25d568322ce00fab6da4e52ba223f66f/flashwifi-eventos-hml-1214",
+  "origem": "3de6e3d027e76101212d4334b7bc665e286acc3a0e4a14980dac575f00f85e88",
+  "parametros": {
+    "ambiente": "homologacao",
+    "config": "previews-isolados/wrangler.eventos.toml"
+  }
+}

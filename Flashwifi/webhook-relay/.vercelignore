@@ -1,0 +1,10 @@
+.env*
+.vercel/
+node_modules/
+*.log
+*.test.mjs
+BB_Implementacao.md
+*.pfx
+*.p12
+*.pem
+*.key

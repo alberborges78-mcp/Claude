@@ -1,0 +1,23 @@
+event-preview/evidencias02/midia-T5ARoE
+✔ png (501.3565ms)
+✔ jpeg (492.4058ms)
+✔ webp (506.7866ms)
+✔ Vídeo válido (562.0496ms)
+✔ Dimensões, tipo, conteúdo e quantidade (836.4807ms)
+✔ Recusa MP4 sem Fast Start, longo, com áudio ou fora do tamanho (1670.1375ms)
+✔ Cópia independente, cancelamento e bloqueio de acesso (53.7061ms)
+✔ Correção, deduplicação, expiração e reenvio (31.2351ms)
+✔ Filtros, DDI, todas as páginas, retirada e novo aceite (91.1101ms)
+✔ ACK perdido na revogação exige segunda confirmação (10.8449ms)
+✔ Falha e entrega incerta ficam sem acesso (7.5859ms)
+✔ Alteração do texto exige novo aceite (7.0007ms)
+✔ versão distingue a fronteira entre termos e consentimento (74.6219ms)
+✔ autorização em B não transforma recusa em A em contato exportável (25.1046ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4763.8659

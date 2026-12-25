@@ -1,0 +1,1243 @@
+diff --git a/event-preview/nuvem/convidados.test.mjs b/event-preview/nuvem/convidados.test.mjs
+--- a/event-preview/nuvem/convidados.test.mjs
++++ b/event-preview/nuvem/convidados.test.mjs
+@@ -86,7 +86,7 @@
+ 
+ async function edgeFixture(t,offline=false,initial='event',files={}){
+   const f=fixture(t,files.events)
+-  const code=read('../../worker.js').replace(/"(\.\/[a-z-]+\.mjs)"/g,(_,file)=>
++  const code=read('../../worker.js').replace(/"(\.\/[a-z/-]+\.mjs)"/g,(_,file)=>
+     JSON.stringify(new URL('../../'+file,import.meta.url).href))
+   const {coordinatedWorker:worker}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))
+   const origin='https://flashwifi-api-homologacao.alberborges78.workers.dev'
+@@ -768,9 +768,12 @@
+     await enqueueVerified(db,data,f.clock())
+     const grant=await next()
+     assert.equal(grant.action,'grant')
+-    if(event==='end')await updateEvent(db,{id:event,device,state:'ended'},f.clock())
+-    assert.equal(await next(),null)
+-    f.tick(31)
++    if(event==='end'){
++      await updateEvent(db,{id:event,device,state:'ended'},f.clock())
++    }else{
++      assert.equal(await next(),null)
++      f.tick(31)
++    }
+     assert.equal((await ack(grant,'applied')).status,409)
+     const revoke=await next()
+     assert.deepEqual([revoke.action,revoke.id],['revoke',grant.id])
+@@ -1113,7 +1116,7 @@
+   assert.equal(f.paid.prepare("SELECT attempts FROM device_queue").get().attempts,0)
+ })
+ 
+-test('encerramento durante reserva em drenagem exige corte após a janela de 30 segundos',async t=>{
++test('encerramento durante reserva em drenagem permite corte imediato e exige ACK antes da mudança',async t=>{
+   const f=await edgeFixture(t)
+   const {createEvent,enqueueVerified,updateEvent}=await import('./fila.mjs')
+   const {EVENT_DB:db,EVENT_DEVICE_ID:device}=f.env
+@@ -1125,10 +1128,7 @@
+   await f.mode({mode:'paid',revision:0})
+   await updateEvent(db,{id:event,device,state:'ended'},f.clock())
+   assert.equal((await f.rpc('ack',{id:'s',claim:grant.claim,result:'applied'})).status,409)
+-  f.tick(29)
+-  assert.equal(await next(),null)
+   assert.equal((await f.mode({mode:'paid',revision:1})).status,409)
+-  f.tick(1)
+   const cut=await next()
+   assert.equal(cut.action,'revoke')
+   assert.equal((await f.rpc('ack',{id:'s',claim:cut.claim,result:'removed'})).status,200)
+diff --git a/event-preview/nuvem/eventos.sql b/event-preview/nuvem/eventos.sql
+--- a/event-preview/nuvem/eventos.sql
++++ b/event-preview/nuvem/eventos.sql
+@@ -29,14 +29,29 @@
+ CREATE INDEX event_cloud_device_queue ON event_cloud_sessions(device, state, due_at);
+ CREATE INDEX event_cloud_sessions_by_event ON event_cloud_sessions(event, device, state);
+ 
++CREATE TABLE event_cloud_grant_permits (
++  id TEXT PRIMARY KEY REFERENCES event_cloud_sessions(id),
++  claim TEXT NOT NULL,
++  nonce TEXT NOT NULL,
++  valid_until INTEGER NOT NULL
++);
++
++CREATE TRIGGER event_cloud_clear_permit
++AFTER UPDATE OF state ON event_cloud_sessions
++WHEN OLD.state='granting' AND NEW.state <> 'granting'
++BEGIN
++  DELETE FROM event_cloud_grant_permits WHERE id=NEW.id;
++END;
++
+ CREATE TRIGGER event_cloud_close_admissions
+ AFTER UPDATE OF state ON event_cloud_events
+ WHEN NEW.state IN ('paused','ended') AND OLD.state <> NEW.state
+ BEGIN
+   UPDATE event_cloud_sessions
+   SET state=CASE WHEN state='pending' THEN 'closed' ELSE 'revoking' END,
+-      due_at=MAX(NEW.changed_at, COALESCE(claim_until, NEW.changed_at)),
+-      claim=NULL, claim_until=NULL
++      due_at=NEW.changed_at,claim=NULL,claim_until=NULL
+   WHERE event=NEW.id AND device=NEW.device
+-    AND (state IN ('pending','granting') OR (NEW.state='ended' AND state='active'));
++    AND (state='pending'
++      OR (state='granting' AND (NEW.state='ended' OR last_result IS NULL))
++      OR (NEW.state='ended' AND state='active'));
+ END;
+diff --git a/event-preview/nuvem/executor-bancada.rsc b/event-preview/nuvem/executor-bancada.rsc
+--- a/event-preview/nuvem/executor-bancada.rsc
++++ b/event-preview/nuvem/executor-bancada.rsc
+@@ -6,9 +6,8 @@
+ :if ((($cloud ~ "^https://[A-Za-z0-9.-]+\$") = false) or ($cloud = "__EVENT_WORKER_ORIGIN__") or ($deviceKey = "__EVENT_DEVICE_KEY__") or (($deviceKey ~ "^[A-Za-z0-9_-]{32,128}\$") = false)) do={
+     :error "Configuração do executor de eventos ausente";
+ };
+-:if (([/system/script/job/print count-only where script="flashwifi-eventos"] > 1) or ([/system/script/job/print count-only where script="flashwifi-edge"] > 0)) do={ :return 0 };
++:if (([:jobname] != "flashwifi-eventos") or ([/system/script/job/print count-only where script="flashwifi-eventos"] > 1) or ([/system/script/job/print count-only where script="flashwifi-edge"] > 0)) do={ :return 0 };
+ :local now ([:tonsec [:timestamp]] / 1000000000);
+-:if ($now < 1700000000) do={ :error "Relógio indisponível" };
+ 
+ # Journal: one static list per operation ID (IP reuse must not collide with tombstones).
+ # Never reference this namespace in forwarding rules. No credential is persisted here.
+@@ -32,6 +31,9 @@
+ :local journalPut do={
+     :local j $1; :local phase $2; :local journalRead $3; :local sameIdentity $4;
+     :local listName ("fw80-journal-" . ($j->"id"));
++    :if (($phase = "prepared") or ($phase = "applied") or ($phase = "confirmed")) do={
++        :if ([:len [/ip/firewall/address-list/find where list=("fw80-deny-" . ($j->"id"))]] != 0) do={ :error "Grant bloqueado por quarentena"; };
++    };
+     :local rows [/ip/firewall/address-list/find where list=$listName];
+     :if ([:len $rows] > 1) do={ :error "Diario duplicado"; };
+     :if ([:len $rows] = 1) do={
+@@ -84,13 +86,27 @@
+     :local j $1; :local guestProfile $2; :local ownedUser $3; :local ownedActive $4;
+     :local journalPut $5; :local journalRead $6; :local sameIdentity $7;
+     :local owned [$ownedUser $j $guestProfile]; :local sessions [$ownedActive $j];
+-    $journalPut $j "revoking" $journalRead $sameIdentity;
++    :local fallback false;
++    :local fenceReady true;
++    :do { $journalPut $j "revoking" $journalRead $sameIdentity; } on-error={
++        # A valid D1 revoke may cut an exact account even when its old journal is unreadable.
++        :if ($8 != true) do={ :error "Corte local aguarda revisao do diario"; };
++        :set fallback true;
++        :do {
++            :local denyName ("fw80-deny-" . ($j->"id"));
++            :local denial [/ip/firewall/address-list/find where list=$denyName];
++            :if ([:len $denial] = 0) do={ /ip/firewall/address-list/add list=$denyName address=($j->"ip") comment="D1 revoke"; };
++            :set denial [/ip/firewall/address-list/find where list=$denyName and address=[:toip ($j->"ip")] and dynamic=no and disabled=no];
++            :set fenceReady ([:len $denial] = 1);
++        } on-error={ :set fenceReady false; };
++    };
+     :foreach userId in=$owned do={ /ip/hotspot/user/disable $userId; };
+     :foreach row in=$sessions do={ /ip/hotspot/active/remove $row; };
+     :if ([:len [$ownedActive $j]] != 0) do={ :error "Corte nao confirmado"; };
+     :foreach userId in=$owned do={ /ip/hotspot/user/remove $userId; };
+     :if (([:len [$ownedUser $j $guestProfile]] != 0) or ([:len [$ownedActive $j]] != 0)) do={ :error "Conta ou sessao remanescente"; };
+-    $journalPut $j "revoked" $journalRead $sameIdentity;
++    :if ($fenceReady = false) do={ :error "Quarentena do diario nao confirmada"; };
++    :if ($fallback = false) do={ $journalPut $j "revoked" $journalRead $sameIdentity; };
+ };
+ :local sendEventAck do={
+     :local j $1; :local ack $2; :local cloud $3; :local headers $4;
+@@ -101,7 +117,7 @@
+     :for attempt from=1 to=2 do={
+         :if ($confirmedAck = false) do={
+             :do {
+-                :local resultAck [/tool/fetch url=($cloud . "/device/events/ack") http-method=post http-header-field=$headers http-data=$ackData output=user as-value check-certificate=yes http-max-redirect-count=0 duration=3s];
++                :local resultAck [/tool/fetch url=($cloud . "/device/events/ack" . "?strict=1") http-method=post http-header-field=$headers http-data=$ackData output=user as-value check-certificate=yes http-max-redirect-count=0 duration=3s];
+                 :local dataAck [:deserialize from=json value=($resultAck->"data") options=json.no-string-conversion];
+                 :local sessionAck ($dataAck->"session");
+                 :if ((($sessionAck->"id") = $jobId) and (($sessionAck->"state") = $expected)) do={ :set confirmedAck true; };
+@@ -110,39 +126,54 @@
+     };
+     :return $confirmedAck;
+ };
+-:local guestProfile "default";
+-:if ($singleFlow = true) do={ :set guestProfile "fw80-evento-final"; };
++:local guestProfile "fw80-evento-final";
+ :local eventMode "event";
+ # Complete local revocation and enforce absolute expiry even offline.
+ :local journalHealthy true;
+-:foreach row in=[/ip/firewall/address-list/find where list~"^fw80-journal-"] do={
++:local liveRows [/ip/firewall/address-list/find where list~"^fw80-journal-" and comment!~",\"revoked\"[]]\$"];
++:foreach row in=$liveRows do={
+     :do {
+         :local record [$journalRead $row];
+         :local phase ($record->"phase");
+-        :if (($phase = "revoking") or (($phase != "revoked") and (($record->"expires_at") <= $now))) do={
++        :if (($phase = "revoking") or (($phase != "revoked") and (($record->"expires_at") <= $now) and ([/system/ntp/client/get status] = "synchronized"))) do={
+             $cutJournal $record $guestProfile $ownedUser $ownedActive $journalPut $journalRead $sameIdentity;
+-        };
+-        :if ($phase = "revoked") do={
+-            :if (([:len [$ownedUser $record $guestProfile]] != 0) or ([:len [$ownedActive $record]] != 0)) do={
+-                $cutJournal $record $guestProfile $ownedUser $ownedActive $journalPut $journalRead $sameIdentity;
+-            };
+         };
+     } on-error={
+         :set journalHealthy false;
+         :log warning "FlashWiFi HML: diario em revisao";
+     };
+ };
+-:if ($journalHealthy = false) do={ :error "Diario em revisao; novas operacoes suspensas"; };
+-# Upgrade only with old events drained: an unjournaled account has no safe event/claim identity.
+-:foreach userId in=[/ip/hotspot/user/find where server=$hotspotName and comment~"^flash-event:event80-"] do={
++# An orphan remains quarantined. Its local identity can request only closure from D1.
++:local orphanRows [:toarray ""];
++:foreach userId in=[/ip/hotspot/user/find where server=$hotspotName and profile=$guestProfile and comment~"^flash-event:event80-"] do={
+     :local username [/ip/hotspot/user/get $userId name];
+     :local rows [/ip/firewall/address-list/find where list=("fw80-journal-" . [:pick $username 8 [:len $username]])];
+-    :if ([:len $rows] != 1) do={ :error "Conta antiga sem diario; drenar antes da migracao"; };
+-};
+-
++    :if ([:len $rows] != 1) do={
++        :set journalHealthy false;
++        :set orphanRows ($orphanRows,$userId);
++    };
++};
++
++:local guardReady do={
++    :global flashWifiEventGuardTick;
++    :global flashWifiEventGuardHealthy;
++    :if (([:typeof $flashWifiEventGuardTick] != "num") or ($flashWifiEventGuardHealthy != true) or ([/system/ntp/client/get status] != "synchronized")) do={ :return false; };
++    :local profile [/ip/hotspot/user/profile/find where name="fw80-evento-final"];
++    :if ([:len $profile] != 1) do={ :return false; };
++    :local profileId [:pick $profile 0];
++    :if (([/ip/hotspot/user/profile/get $profileId add-mac-cookie]) or ([/ip/hotspot/user/profile/get $profileId shared-users] != 1)) do={ :return false; };
++    :local server [/ip/hotspot/find where name="hotspot-bancada"];
++    :if ([:len $server] != 1) do={ :return false; };
++    :local serverProfile [/ip/hotspot/get [:pick $server 0] profile];
++    :local profiles [/ip/hotspot/profile/find where name=$serverProfile];
++    :if ([:len $profiles] != 1) do={ :return false; };
++    :local methods [:tostr [/ip/hotspot/profile/get [:pick $profiles 0] login-by]];
++    :if (([:len $methods] = 0) or ($methods ~ "cookie|trial|(^|[,;])mac([,;]|\$)")) do={ :return false; };
++    :local age ([:tonsec [/system/resource/get uptime]] - $flashWifiEventGuardTick);
++    :return (($age >= 0) and ($age <= 6000000000));
++};
+ :local credential do={
+     :local userId $1;
+-    :if ([/ip/hotspot/user/get $userId disabled]) do={ :error "Conta de evento desativada"; };
+     :local password "";
+     :do { :set password [/ip/hotspot/user/get $userId password]; } on-error={ :error "Politica sensitive indisponivel"; };
+     :if (([:len $password] != 32) or (($password ~ "^[A-Za-z0-9]+\$") = false)) do={ :error "Credencial existente indisponivel"; };
+@@ -159,16 +190,31 @@
+ :local provision do={
+     :local account $1; :local mac $2; :local password $3; :local serverId $4;
+     :local profileId $5; :local seconds $6; :local tag $7; :local ip $8;
+-    /ip/hotspot/user/add name=$account server=$serverId profile=$profileId address=$ip mac-address=$mac password=$password limit-uptime=($seconds . "s") comment=$tag;
++    /ip/hotspot/user/add name=$account server=$serverId profile=$profileId address=$ip mac-address=$mac password=$password limit-uptime=($seconds . "s") comment=$tag disabled=yes;
++};
++:local permitGrant do={
++    :local j $1; :local cloud $2; :local authorityHeaders $3;
++    :local nonce [:rndstr from="abcdefghijklmnopqrstuvwxyz0123456789" length=32];
++    :local data [:serialize to=json value={"id"=($j->"id");"claim"=($j->"claim");"nonce"=$nonce}];
++    :local permitReply [/tool/fetch url=($cloud . "/device/events/permit") http-method=post http-header-field=$authorityHeaders http-data=$data output=user as-value check-certificate=yes http-max-redirect-count=0 duration=3s];
++    :local payload [:deserialize from=json value=($permitReply->"data") options=json.no-string-conversion];
++    :local permit ($payload->"permit");
++    :local serverNow ($permit->"server_now"); :local validUntil ($permit->"valid_until");
++    :local checkTime ([:tonsec [:timestamp]] / 1000000000);
++    :if ((($permit->"id") != ($j->"id")) or (($permit->"claim") != ($j->"claim")) or (($permit->"nonce") != $nonce) or ([:typeof $serverNow] != "num") or ([:typeof $validUntil] != "num") or ($serverNow > $checkTime) or (($checkTime - $serverNow) > 2) or ($validUntil <= ($checkTime + 1)) or ($validUntil > ($serverNow + 4))) do={ :error "Permissao de grant ou relogio indisponivel"; };
++    :return $validUntil;
+ };
+ :local applyGrant do={
+     :local job $1; :local guestProfile $2; :local ownedUser $3; :local ownedActive $4;
+     :local present $5; :local journalPut $6; :local journalRead $7; :local sameIdentity $8; :local credential $9;
+     :local jobMac ($job->"mac"); :local jobIp [:toip ($job->"ip")]; :local expiresAt ($job->"expires_at");
+     :local guestUser ("event80-" . ($job->"id")); :local marker ("flash-event:" . $guestUser . ":" . $expiresAt);
++    :global flashWifiEventPending;
+     :local owned [$ownedUser $job $guestProfile]; :local activeOwned [$ownedActive $job];
++    :if ([$guardReady] = false) do={ :error "Guarda local indisponivel"; };
+     :if ([:len $activeOwned] = 1) do={
+         :if (([:len $owned] != 1) or ([$present $job true] = false)) do={ :error "Sessao existente sem vinculo"; };
++        :if ([/ip/hotspot/user/get [:pick $owned 0] disabled]) do={ :error "Sessao em quarentena"; };
+         :local password [$credential [:pick $owned 0]];
+         $journalPut $job "applied" $journalRead $sameIdentity;
+         :return 0;
+@@ -192,18 +238,34 @@
+     :if (([$present $job false] = false) or ([:len [/ip/hotspot/active/find where mac-address=$jobMac]] != 0)) do={ :error "Vinculo mudou antes do login"; };
+     :set checkTime ([:tonsec [:timestamp]] / 1000000000);
+     :if (($expiresAt <= $checkTime) or (($job->"claim_until") <= $checkTime)) do={ :error "Reserva expirou"; };
++    :local permitUntil [$permitGrant $job $cloud $authorityHeaders];
+     /ip/hotspot/user/reset-counters $userId;
+     :set checkTime ([:tonsec [:timestamp]] / 1000000000);
+-    :if (($expiresAt <= $checkTime) or (($job->"claim_until") <= $checkTime)) do={ :error "Reserva expirou"; };
+-    /ip/hotspot/user/set $userId limit-uptime=(($expiresAt - $checkTime) . "s");
++    :if (($expiresAt <= ($checkTime + 3)) or (($job->"claim_until") <= $checkTime)) do={ :error "Reserva expirou"; };
++    /ip/hotspot/user/set $userId limit-uptime=(($expiresAt - $checkTime - 3) . "s");
+     :if (([$present $job false] = false) or ([:len [/ip/hotspot/active/find where mac-address=$jobMac]] != 0)) do={ :error "Vinculo mudou antes do login"; };
+     :set checkTime ([:tonsec [:timestamp]] / 1000000000);
+-    :if (($expiresAt <= $checkTime) or (($job->"claim_until") <= $checkTime)) do={ :error "Reserva expirou"; };
+-    /ip/hotspot/active/login user=$guestUser password=$password ip=$jobIp mac-address=$jobMac;
+-    :if (([:len [$ownedActive $job]] != 1) or ([$present $job true] = false)) do={ :error "Sessao nao confirmada"; };
++    :if (($expiresAt <= ($checkTime + 3)) or (($job->"claim_until") <= $checkTime) or ($permitUntil <= ($checkTime + 1)) or ([$guardReady] = false)) do={ :error "Reserva expirou ou guarda indisponivel"; };
++    :if ([:typeof $flashWifiEventPending] != "array") do={ :set flashWifiEventPending [:toarray ""]; };
++    :set ($flashWifiEventPending->$guestUser) ($job->"claim_until");
++    /ip/hotspot/user/enable $userId;
++    :do {
++        /ip/hotspot/active/login user=$guestUser password=$password ip=$jobIp mac-address=$jobMac;
++        :if (([:len [$ownedActive $job]] != 1) or ([$present $job true] = false)) do={ :error "Sessao nao confirmada"; };
++    } on-error={
++        /ip/hotspot/user/disable $userId;
++        :foreach sessionId in=[$ownedActive $job] do={ /ip/hotspot/active/remove $sessionId; };
++        :error "Login de evento nao confirmado";
++    };
+     $journalPut $job "applied" $journalRead $sameIdentity;
+ };
+ :local headers ("Authorization: Bearer " . $deviceKey . ",Content-Type: application/json");
++:local authorityHeaders $headers;
++:local requestRecovery do={
++    :local cloud $1; :local authorityHeaders $2; :local data $3;
++    :local recovered [/tool/fetch url=($cloud . "/device/events/recover") http-method=post http-header-field=$authorityHeaders http-data=$data output=user as-value check-certificate=yes http-max-redirect-count=0 duration=3s];
++    :return [:deserialize from=json value=($recovered->"data") options=json.no-string-conversion];
++};
+ :local prepareSingle do={
+     :local job $1;
+     :local cloud $2;
+@@ -297,11 +359,30 @@
+ :local job;
+ :local recoveryAttempted false;
+ :local recoveryFailed false;
++:local maintenance false;
++:do { :set maintenance (($journalHealthy = false) or ([$guardReady] = false)); } on-error={ :set maintenance true; };
++:if ([/ip/firewall/address-list/print count-only where list~"^fw80-(journal|deny)-"] >= 512) do={ :set maintenance true; };
+ :global flashWifiEventRecoveryCursor;
+ :if ([:typeof $flashWifiEventRecoveryCursor] != "num") do={ :set flashWifiEventRecoveryCursor 0; };
+-:local recoveryRows [/ip/firewall/address-list/find where list~"^fw80-journal-"];
++:global flashWifiEventOrphanCursor;
++:if ([:typeof $flashWifiEventOrphanCursor] != "num") do={ :set flashWifiEventOrphanCursor 0; };
++:if ((($eventMode = "event") or ($eventMode = "drain-event")) and ([:len $orphanRows] > 0)) do={
++    :local index ($flashWifiEventOrphanCursor % [:len $orphanRows]);
++    :set flashWifiEventOrphanCursor ($index + 1);
++    :do {
++        :local userId [:pick $orphanRows $index];
++        :local username [/ip/hotspot/user/get $userId name];
++        :local marker [/ip/hotspot/user/get $userId comment];
++        :local deadline [:tonum [:pick $marker ([:len $username] + 13) [:len $marker]]];
++        :if (([/ip/hotspot/user/get $userId disabled]) and ($marker = ("flash-event:" . $username . ":" . $deadline))) do={
++            :local data [:serialize to=json value={"orphan"=true;"id"=[:pick $username 8 [:len $username]];"mac"=[:tostr [/ip/hotspot/user/get $userId mac-address]];"ip"=[:tostr [/ip/hotspot/user/get $userId address]];"expires_at"=$deadline}];
++            $requestRecovery $cloud $authorityHeaders $data;
++        };
++    } on-error={ :set recoveryFailed true; };
++};
++:local recoveryRows $liveRows;
+ :local totalRows [:len $recoveryRows];
+-:if (($eventMode = "event") and ($totalRows > 0)) do={
++:if (($eventMode = "event") and ($totalRows > 0) and ($maintenance = false)) do={
+     :local first ($flashWifiEventRecoveryCursor % $totalRows);
+     :set flashWifiEventRecoveryCursor (($first + 1) % $totalRows);
+     :local pos 0;
+@@ -332,8 +413,7 @@
+                             :set recoveryAttempted true;
+                             :set flashWifiEventRecoveryCursor (($index + 1) % $totalRows);
+                             :local data [:serialize to=json value={"id"=($record->"id");"claim"=($record->"claim")}];
+-                            :local recovered [/tool/fetch url=($cloud . "/device/events/recover") http-method=post http-header-field=$headers http-data=$data output=user as-value check-certificate=yes http-max-redirect-count=0 duration=3s];
+-                            :local payload [:deserialize from=json value=($recovered->"data") options=json.no-string-conversion];
++                            :local payload [$requestRecovery $cloud $authorityHeaders $data];
+                             :local candidate ($payload->"job");
+                             :if ([:typeof $candidate] = "array") do={
+                                 $validateJob $candidate;
+@@ -352,12 +432,14 @@
+ };
+ :if ($recoveryFailed = true) do={ :log warning "FlashWiFi HML: recuperacao em revisao"; };
+ :if ([:typeof $job] != "array") do={
+-:local reply [/tool/fetch url=($cloud . "/device/events/claim") http-method=post http-header-field=$headers http-data="{}" output=user as-value check-certificate=yes http-max-redirect-count=0 duration=10s];
++:local queueQuery "?replay=1";
++:if ($maintenance = true) do={ :set queueQuery "?maintenance=1"; };
++:local reply [/tool/fetch url=($cloud . "/device/events/claim" . $queueQuery) http-method=post http-header-field=$headers http-data="{}" output=user as-value check-certificate=yes http-max-redirect-count=0 duration=10s];
+ :local payload [:deserialize from=json value=($reply->"data") options=json.no-string-conversion];
+ :set job ($payload->"job");
+ };
+ :if ([:typeof $job] != "array") do={
+-    :if ($eventMode != "event") do={ :return 0; };
++    :if (($eventMode != "event") or ($maintenance = true)) do={ :return 0; };
+     :if ($singleFlow = true) do={
+         :if (([:len [/ip/firewall/filter/find where comment="FlashWiFi HML vinculo bloquear ida" and disabled=no]] != 1) or ([:len [/ip/firewall/filter/find where comment="FlashWiFi HML vinculo bloquear retorno" and disabled=no]] != 1)) do={ :error "Bloqueio de vínculo HML ausente"; };
+         :if (([:len [/ip/firewall/filter/find where comment="FlashWiFi HML vinculo borda sem SNI ida" and disabled=no]] != 1) or ([:len [/ip/firewall/filter/find where comment="FlashWiFi HML vinculo borda sem SNI retorno" and disabled=no]] != 1)) do={ :error "Bloqueio da borda HML ausente"; };
+@@ -371,11 +453,11 @@
+ $validateJob $job;
+ :local action ($job->"action");
+ :if ($action = "revoke") do={
+-    $cutJournal $job $guestProfile $ownedUser $ownedActive $journalPut $journalRead $sameIdentity;
++    $cutJournal $job $guestProfile $ownedUser $ownedActive $journalPut $journalRead $sameIdentity true;
+     :if ([$sendEventAck $job "removed" $cloud $headers] = false) do={ :error "ACK de revogacao incerto"; };
+ } else={
+-    :if ($eventMode != "event") do={ :return 0; };
+-    $applyGrant $job $guestProfile $ownedUser $ownedActive $present $journalPut $journalRead $sameIdentity $credential provision=$provision;
++    :if (($eventMode != "event") or ($maintenance = true)) do={ :return 0; };
++    $applyGrant $job $guestProfile $ownedUser $ownedActive $present $journalPut $journalRead $sameIdentity $credential provision=$provision permitGrant=$permitGrant guardReady=$guardReady cloud=$cloud authorityHeaders=$authorityHeaders;
+     :if ([$sendEventAck $job "applied" $cloud $headers] = false) do={ :error "ACK do evento incerto; conta e sessao preservadas"; };
+     $journalPut $job "confirmed" $journalRead $sameIdentity;
+ };
+diff --git a/event-preview/nuvem/fila.mjs b/event-preview/nuvem/fila.mjs
+--- a/event-preview/nuvem/fila.mjs
++++ b/event-preview/nuvem/fila.mjs
+@@ -61,72 +61,98 @@
+   return row.held===0
+ }
+ 
+-export async function claimEventJob(db,device,now,maintenance=false){
++// Revocation and grant eligibility are evaluated against the same authority snapshot.
++const expireJobs=(db,device,now)=>db.prepare(`UPDATE event_cloud_sessions
++  SET state=CASE WHEN state='pending' THEN 'closed' ELSE 'revoking' END,
++      due_at=?1,claim=NULL,claim_until=NULL
++  WHERE device=?2 AND state IN ('pending','granting','active')
++    AND (expires_at<=?1 OR (state='granting' AND claim_until<=?1))`).bind(now,device)
++
++const grantAllowed=`e.starts_at<=?2 AND e.ends_at>?2 AND s.expires_at>?2
++  AND (e.state='active' OR (e.state='paused' AND s.last_result='applied'))
++  AND NOT EXISTS (SELECT 1 FROM event_cloud_sessions r WHERE r.device=?1 AND r.state='revoking')`
++
++export async function claimEventJob(db,device,now,maintenance=false,replay=false){
+   requireId(device)
+   const token=crypto.randomUUID()
+-  const [_,claim]=await db.batch([
+-    db.prepare(`UPDATE event_cloud_sessions
+-      SET state=CASE WHEN state='pending' THEN 'closed' ELSE 'revoking' END,
+-          due_at=MAX(?1,COALESCE(claim_until,?1)),claim=NULL,claim_until=NULL
+-      WHERE device=?2 AND state IN ('pending','granting','active')
+-        AND (expires_at<=?1 OR (state='granting' AND claim_until<=?1))`).bind(now,device),
++  const [,claim,initial]=await db.batch([
++    expireJobs(db,device,now),
+     db.prepare(`UPDATE event_cloud_sessions
+       SET state=CASE WHEN state='pending' THEN 'granting' ELSE state END,
+-          claim=?1,claim_until=?2
++          claim=?3,claim_until=?4
+       WHERE id=(SELECT s.id FROM event_cloud_sessions s
+         JOIN event_cloud_events e ON e.id=s.event AND e.device=s.device
+-        WHERE s.device=?3 AND s.due_at<=?4 AND (s.claim_until IS NULL OR s.claim_until<=?4)
+-          AND NOT EXISTS (SELECT 1 FROM event_cloud_sessions leased
+-            WHERE leased.device=?3 AND leased.claim_until>?4)
++        WHERE s.device=?1 AND s.due_at<=?2 AND (s.claim_until IS NULL OR s.claim_until<=?2)
+           AND (s.state='revoking' OR (?5=0 AND s.state='pending' AND e.state='active'
+-            AND e.starts_at<=?4 AND e.ends_at>?4 AND s.expires_at>?4))
++            AND ${grantAllowed}
++            AND NOT EXISTS (SELECT 1 FROM event_cloud_sessions leased
++              WHERE leased.device=?1 AND leased.claim_until>?2)))
+         ORDER BY (s.state='revoking') DESC,s.due_at,s.id LIMIT 1)
+       RETURNING id,event,mac,ip,expires_at,claim,claim_until,
+-        CASE WHEN state='revoking' THEN 'revoke' ELSE 'grant' END AS action`)
+-      .bind(token,now+leaseSeconds,device,now,maintenance?1:0)
++        CASE WHEN state='revoking' THEN 'revoke' ELSE 'grant' END AS action
++    `).bind(device,now,token,now+leaseSeconds,maintenance?1:0),
++    db.prepare(`SELECT s.id,s.event,s.mac,s.ip,s.expires_at,s.claim,s.claim_until,'grant' AS action
++      FROM event_cloud_sessions s JOIN event_cloud_events e ON e.id=s.event AND e.device=s.device
++      WHERE s.device=?1 AND ?3=1 AND s.state='granting' AND s.claim_until>?2
++        AND s.last_result IS NULL AND ${grantAllowed} LIMIT 1`).bind(device,now,replay&&!maintenance?1:0)
+   ])
+-  return claim.results[0]??null
++  return claim.results[0]??initial.results[0]??null
+ }
+ 
+ export async function recoverEventJob(db,device,{id,claim},now){
+   requireId(device)
+   requireId(id)
+   requireId(claim)
+-  const row=await db.prepare(`SELECT s.id,s.event,s.device,s.mac,s.ip,s.expires_at,s.state,
+-      s.claim,s.claim_until,s.last_claim,s.last_result,e.state AS event_state
+-    FROM event_cloud_sessions s JOIN event_cloud_events e
+-      ON e.id=s.event AND e.device=s.device
+-    WHERE s.id=? AND s.device=?`).bind(id,device).first()
+-  if(!row)return null
+-  if(row.state==='granting'){
+-    if((row.claim!==claim&&row.last_claim!==claim)||row.claim_until<=now||row.expires_at<=now||!(row.event_state==='active'||(row.event_state==='paused'&&row.last_result==='applied')))return null
+-    return {id:row.id,event:row.event,mac:row.mac,ip:row.ip,expires_at:row.expires_at,
+-      claim:row.claim,claim_until:row.claim_until,action:'grant'}
+-  }
+-  if(row.state!=='active'||row.last_claim!==claim||row.last_result!=='applied')return null
+-  if(row.expires_at<=now||row.event_state==='ended'){
+-    await db.prepare(`UPDATE event_cloud_sessions SET state='revoking',claim=NULL,claim_until=NULL,due_at=?
+-      WHERE id=? AND device=? AND state='active' AND expires_at<=?`)
+-      .bind(now,id,device,now).run()
+-    return null
+-  }
+-  if(!['active','paused'].includes(row.event_state))return null
+-  const token=crypto.randomUUID()
+-  const updated=await db.prepare(`UPDATE event_cloud_sessions
+-    SET state='granting',claim=?,claim_until=?,due_at=?
+-    WHERE id=? AND device=? AND state='active' AND last_claim=? AND last_result='applied'
+-      AND expires_at>? AND EXISTS (SELECT 1 FROM event_cloud_events e
+-        WHERE e.id=event_cloud_sessions.event AND e.device=event_cloud_sessions.device
+-          AND e.state IN ('active','paused'))
+-      AND NOT EXISTS (SELECT 1 FROM event_cloud_sessions other
+-        WHERE other.device=? AND other.id<>? AND other.claim_until>?)
+-    RETURNING id,event,device,mac,ip,expires_at,claim,claim_until`)
+-    .bind(token,now+leaseSeconds,now,id,device,claim,now,device,id,now).first()
+-  return updated?{id:updated.id,event:updated.event,mac:updated.mac,ip:updated.ip,
+-    expires_at:updated.expires_at,claim:updated.claim,claim_until:updated.claim_until,action:'grant'}:null
++  const [, , replay]=await db.batch([
++    expireJobs(db,device,now),
++    db.prepare(`UPDATE event_cloud_sessions SET state='granting',claim=?5,claim_until=?6,due_at=?2
++      WHERE id IN (SELECT s.id FROM event_cloud_sessions s
++        JOIN event_cloud_events e ON e.id=s.event AND e.device=s.device
++        WHERE s.device=?1 AND s.id=?3 AND s.state='active' AND s.last_claim=?4 AND s.last_result='applied'
++          AND ${grantAllowed} AND NOT EXISTS (SELECT 1 FROM event_cloud_sessions other
++            WHERE other.device=?1 AND other.id<>?3 AND other.claim_until>?2))
++      RETURNING id`).bind(device,now,id,claim,crypto.randomUUID(),now+leaseSeconds),
++    db.prepare(`SELECT s.id,s.event,s.mac,s.ip,s.expires_at,s.claim,s.claim_until,'grant' AS action
++      FROM event_cloud_sessions s JOIN event_cloud_events e ON e.id=s.event AND e.device=s.device
++      WHERE s.device=?1 AND s.id=?3 AND s.state='granting' AND s.claim_until>?2
++        AND (s.claim=?4 OR s.last_claim=?4) AND ${grantAllowed}`).bind(device,now,id,claim)
++  ])
++  return replay.results[0]??null
+ }
+ 
+-export async function acknowledgeEventJob(db,device,{id,claim,result},now){
++export async function reconcileEventOrphan(db,device,{id,mac,ip,expires_at},now){
++  requireId(device)
++  requireId(id)
++  if(typeof mac!=='string'||!macAddress.test(mac)||typeof ip!=='string'||!benchIp.test(ip)||!Number.isSafeInteger(expires_at))throw Error('Identidade inválida')
++  // Missing local proof can only make the central decision more restrictive.
++  return db.prepare(`UPDATE event_cloud_sessions SET state='revoking',claim=NULL,claim_until=NULL,due_at=?
++    WHERE device=? AND id=? AND mac=? AND ip=? AND expires_at=? AND state IN ('granting','active')
++    RETURNING id,state`).bind(now,device,id,mac.toUpperCase(),ip,expires_at).first()
++}
++
++// An execution nonce fences simultaneous starts for the same claim. Short validity limits
++// the gap between this decision and the router login, which cannot share the SQL transaction.
++export async function permitEventGrant(db,device,{id,claim,nonce},now){
++  requireId(device)
++  requireId(id)
++  requireId(claim)
++  requireId(nonce)
++  const [,permit]=await db.batch([
++    expireJobs(db,device,now),
++    db.prepare(`INSERT INTO event_cloud_grant_permits (id,claim,nonce,valid_until)
++      SELECT s.id,s.claim,?5,MIN(s.expires_at,s.claim_until,?2+4)
++      FROM event_cloud_sessions s JOIN event_cloud_events e ON e.id=s.event AND e.device=s.device
++      WHERE s.device=?1 AND s.id=?3 AND s.claim=?4 AND s.state='granting'
++        AND s.claim_until>?2 AND ${grantAllowed}
++      ON CONFLICT(id) DO UPDATE SET claim=excluded.claim,nonce=excluded.nonce,valid_until=excluded.valid_until
++        WHERE event_cloud_grant_permits.valid_until<=?2
++      RETURNING id,claim,nonce,valid_until`).bind(device,now,id,claim,nonce)
++  ])
++  const row=permit.results[0]
++  return row?{...row,server_now:now}:null
++}
++
++export async function acknowledgeEventJob(db,device,{id,claim,result},now,requirePermit=false){
+   requireId(device)
+   requireId(id)
+   requireId(claim)
+@@ -137,10 +163,12 @@
+     WHERE device=?3 AND id=?4 AND claim=?1 AND claim_until>?5
+       AND ((state='revoking' AND ?2='removed') OR
+         (state='granting' AND ?2='applied' AND expires_at>?5
++          AND (?6=0 OR EXISTS (SELECT 1 FROM event_cloud_grant_permits p
++            WHERE p.id=event_cloud_sessions.id AND p.claim=?1))
+           AND EXISTS (SELECT 1 FROM event_cloud_events e
+             WHERE e.id=event_cloud_sessions.event AND e.device=event_cloud_sessions.device
+               AND e.state IN ('active','paused') AND e.starts_at<=?5 AND e.ends_at>?5)))
+-    RETURNING id,state`).bind(claim,result,device,id,now).first()
++    RETURNING id,state`).bind(claim,result,device,id,now,requirePermit?1:0).first()
+   if(applied)return applied
+   return db.prepare(`SELECT id,state FROM event_cloud_sessions WHERE device=? AND id=? AND last_claim=? AND last_result=?
+     AND ((state='closed' AND last_result='removed') OR (state='active' AND last_result='applied' AND expires_at>?))`)
+diff --git a/event-preview/nuvem/fila.test.mjs b/event-preview/nuvem/fila.test.mjs
+--- a/event-preview/nuvem/fila.test.mjs
++++ b/event-preview/nuvem/fila.test.mjs
+@@ -2,8 +2,8 @@
+ import assert from 'node:assert/strict'
+ import {readFileSync} from 'node:fs'
+ import {DatabaseSync} from 'node:sqlite'
+-import {createEvent,updateEvent,enqueueVerified,claimEventJob,recoverEventJob,acknowledgeEventJob} from './fila.mjs'
+-import {eventDeviceApi} from './worker.mjs'
++import {createEvent,updateEvent,enqueueVerified,claimEventJob,recoverEventJob,permitEventGrant,acknowledgeEventJob} from './fila.mjs'
++import {eventDeviceApi,readRecovery} from './worker.mjs'
+ import {sharedEdge} from './shared-edge.mjs'
+ import {eventPortal} from './portal-nuvem.mjs'
+ import {queuedEventFlow} from './fluxo-bancada.mjs'
+@@ -12,6 +12,23 @@
+ import {localCodeProvider} from '../etapa07c2/bancada-local.mjs'
+ 
+ const schema=readFileSync(new URL('./eventos.sql',import.meta.url),'utf8')
++
++test('migração estrutural preserva uma linha ativa e troca somente a lógica de transição',()=>{
++  const sqlite=new DatabaseSync(':memory:')
++  try{
++    sqlite.exec(schema.slice(0,schema.indexOf('CREATE TABLE event_cloud_grant_permits')))
++    sqlite.exec(`CREATE TRIGGER event_cloud_close_admissions AFTER UPDATE ON event_cloud_events BEGIN SELECT 1; END;
++      INSERT INTO event_cloud_events VALUES ('e','d','active',100,250,100);
++      INSERT INTO event_cloud_sessions (id,event,device,mac,ip,expires_at,state,due_at,last_result)
++        VALUES ('s','e','d','02:00:00:00:00:01','10.88.80.21',250,'active',110,'applied');`)
++    sqlite.exec(readFileSync(new URL('./recuperacao-routeros-002.sql',import.meta.url),'utf8'))
++    const select=sqlite.prepare("SELECT state,due_at,expires_at FROM event_cloud_sessions WHERE id='s'")
++    assert.deepEqual({...select.get()},{state:'active',due_at:110,expires_at:250})
++    sqlite.exec("UPDATE event_cloud_events SET state='ended',changed_at=115 WHERE id='e'")
++    assert.deepEqual({...select.get()},{state:'revoking',due_at:115,expires_at:250})
++  }finally{sqlite.close()}
++})
++
+ function fixture(t){
+   const sqlite=new DatabaseSync(':memory:')
+   sqlite.exec(schema)
+@@ -68,11 +85,10 @@
+   await updateEvent(db,{id:event,device,state:'paused'},113)
+   assert.equal(await add('durante','02:00:00:00:00:04',114),null)
+   assert.equal(await ack(inFlight,'applied',114),null)
+-  assert.equal(await claimEventJob(db,device,141),null)
+-  const cleanup=await claimEventJob(db,device,142)
++  const cleanup=await claimEventJob(db,device,114)
+   assert.equal(cleanup.id,inFlight.id)
+   assert.equal(cleanup.action,'revoke')
+-  await ack(cleanup,'removed',143)
++  await ack(cleanup,'removed',115)
+   assert.equal((await ack(active,'applied',144)).state,'active')
+   await updateEvent(db,{id:event,device,state:'active'},145)
+   assert.equal(await claimEventJob(db,device,145),null)
+@@ -172,15 +188,16 @@
+     recoverEventJob(db,device,{id:original.id,claim:original.claim},120),
+     recoverEventJob(db,device,{id:original.id,claim:original.claim},120)
+   ])
+-  assert.equal(attempts.filter(Boolean).length,1)
+-  const leased=attempts.find(Boolean)
++  const [leased,replay]=attempts
++  assert.ok(leased)
++  assert.deepEqual(replay,leased)
+   assert.equal(await recoverEventJob(db,device,{id:original.id,claim:leased.claim},151),null)
+   const revoke=await claimEventJob(db,device,151)
+   assert.equal(revoke.id,original.id)
+   assert.equal(revoke.action,'revoke')
+ })
+ 
+-test('pausar durante uma recuperação já reservada invalida seu ACK e entrega revogação após o lease',async t=>{
++test('pausar durante uma recuperação preserva a concessão anterior e o término invalida o permit',async t=>{
+   const {db,device,event,eventData,add,ack}=fixture(t)
+   await createEvent(db,eventData,100)
+   await add()
+@@ -188,16 +205,19 @@
+   await ack(original,'applied',111)
+   const recovery=await recoverEventJob(db,device,{id:original.id,claim:original.claim},112)
+   await updateEvent(db,{id:event,device,state:'paused'},113)
+-  assert.equal(await ack(recovery,'applied',114),null)
+-  assert.equal(await recoverEventJob(db,device,{id:original.id,claim:original.claim},114),null)
+-  assert.equal(await claimEventJob(db,device,141),null)
+-  const revoke=await claimEventJob(db,device,142)
++  assert.deepEqual(await recoverEventJob(db,device,{id:original.id,claim:original.claim},114),recovery)
++  const input={id:recovery.id,claim:recovery.claim,nonce:'execucao-a'}
++  assert.ok(await permitEventGrant(db,device,input,114))
++  await updateEvent(db,{id:event,device,state:'ended'},115)
++  assert.equal(await permitEventGrant(db,device,input,115),null)
++  assert.equal(await ack(recovery,'applied',115),null)
++  const revoke=await claimEventJob(db,device,115)
+   assert.equal(revoke.action,'revoke')
+   assert.equal(revoke.id,original.id)
+ })
+ 
+-test('recovery mantém a reserva de dispositivo única mesmo com revogação vencida na fila',async t=>{
+-  const {db,device,event,eventData,add,ack}=fixture(t)
++test('revogação ganha prioridade sobre recuperação reservada ou nova',async t=>{
++  const {db,device,eventData,add,ack}=fixture(t)
+   await createEvent(db,eventData,100)
+   await createEvent(db,{...eventData,id:'evento-b'},100)
+   await add()
+@@ -206,13 +226,41 @@
+   await enqueueVerified(db,{id:'a-revogar',event:'evento-b',device,mac:'02:00:00:00:00:02',ip:'10.88.80.99'},112)
+   const other=await claimEventJob(db,device,112)
+   await ack(other,'applied',113)
+-  await updateEvent(db,{id:'evento-b',device,state:'ended'},114)
+-  const recovery=await recoverEventJob(db,device,{id:original.id,claim:original.claim},115)
+-  assert.equal(recovery.event,event)
+-  assert.equal(await claimEventJob(db,device,115),null)
+-  const revoke=await claimEventJob(db,device,145)
++  const recovery=await recoverEventJob(db,device,{id:original.id,claim:original.claim},114)
++  await updateEvent(db,{id:'evento-b',device,state:'ended'},115)
++  assert.equal(await recoverEventJob(db,device,{id:original.id,claim:original.claim},115),null)
++  assert.equal(await permitEventGrant(db,device,{id:recovery.id,claim:recovery.claim,nonce:'execucao-a'},115),null)
++  const revoke=await claimEventJob(db,device,115)
+   assert.equal(revoke.action,'revoke')
+   assert.equal(revoke.id,other.id)
++  await ack(revoke,'removed',116)
++  assert.deepEqual(await recoverEventJob(db,device,{id:original.id,claim:original.claim},117),recovery)
++})
++
++test('resposta inicial perdida é redescoberta pelo dispositivo com mesmo claim e prazo original',async t=>{
++  const {db,device,eventData,add}=fixture(t)
++  await createEvent(db,eventData,100)
++  await add()
++  const first=await claimEventJob(db,device,110,false,true)
++  assert.deepEqual(await claimEventJob(db,device,112,false,true),first)
++  assert.equal(await claimEventJob(db,device,112,true,true),null)
++  assert.equal(await claimEventJob(db,'outro-roteador',112,false,true),null)
++  assert.equal((await claimEventJob(db,device,140,false,true)).action,'revoke')
++})
++
++test('claim redescoberto em duas execuções admite apenas um início por janela',async t=>{
++  const {db,device,eventData,add}=fixture(t)
++  await createEvent(db,eventData,100)
++  await add()
++  const job=await claimEventJob(db,device,110,false,true)
++  const ack={id:job.id,claim:job.claim,result:'applied'}
++  assert.equal(await acknowledgeEventJob(db,device,ack,111,true),null)
++  const permits=await Promise.all(['execucao-a','execucao-b'].map(nonce=>permitEventGrant(db,device,{id:job.id,claim:job.claim,nonce},111)))
++  assert.equal(permits.filter(Boolean).length,1)
++  assert.equal(permits.find(Boolean).valid_until,115)
++  assert.equal(permits.find(Boolean).server_now,111)
++  assert.equal((await acknowledgeEventJob(db,device,ack,112,true)).state,'active')
++  assert.equal((await acknowledgeEventJob(db,device,ack,113,true)).state,'active')
+ })
+ 
+ test('binding privado de recuperação rejeita corpo acima do limite sem reservar a sessão',async t=>{
+@@ -235,6 +283,32 @@
+   assert.equal(job.id,original.id)
+   assert.equal(job.expires_at,original.expires_at)
+   assert.equal(job.claim_until,150)
++})
++
++test('órfão confirmado pela identidade completa converge para revogação, inclusive com lease ativo',async t=>{
++  const {db,device,eventData,add}=fixture(t)
++  await createEvent(db,eventData,100)
++  await add()
++  const job=await claimEventJob(db,device,110)
++  const env={EVENT_DB:db,EVENT_DEVICE_ID:device,EVENT_SHARED_EDGE:'true'}
++  const call=async body=>(await sharedEdge(new Request('https://edge.invalid/device/events/recover',{
++    method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)
++  }),env,111)).json()
++  const identity={orphan:true,id:job.id,mac:job.mac,ip:job.ip,expires_at:job.expires_at}
++  assert.equal((await call({...identity,ip:'10.88.80.23'})).session,null)
++  assert.equal((await call(identity)).session.state,'revoking')
++  assert.equal((await call(identity)).session,null)
++  assert.equal((await claimEventJob(db,device,111,true)).action,'revoke')
++})
++
++test('leitura do JSON tem prazo e cancela uma leitura sem corpo concluído',async ()=>{
++  let cancelled=false
++  const request=new Request('https://edge.invalid/device/events/recover',{
++    method:'POST',headers:{'content-type':'application/json'},duplex:'half',
++    body:new ReadableStream({cancel(){cancelled=true}})
++  })
++  assert.equal(await readRecovery(request,false,10),null)
++  assert.equal(cancelled,true)
+ })
+ 
+ test('Worker exige credencial exclusiva e só expõe a fila de eventos',async t=>{
+diff --git a/event-preview/nuvem/recuperacao-routeros-002.sql b/event-preview/nuvem/recuperacao-routeros-002.sql
+new file mode 100644
+--- /dev/null
++++ b/event-preview/nuvem/recuperacao-routeros-002.sql
+@@ -0,0 +1,29 @@
++-- Apply once to the existing Event D1, with the event executor drained and stopped.
++CREATE TABLE event_cloud_grant_permits (
++  id TEXT PRIMARY KEY REFERENCES event_cloud_sessions(id),
++  claim TEXT NOT NULL,
++  nonce TEXT NOT NULL,
++  valid_until INTEGER NOT NULL
++);
++
++CREATE TRIGGER event_cloud_clear_permit
++AFTER UPDATE OF state ON event_cloud_sessions
++WHEN OLD.state='granting' AND NEW.state <> 'granting'
++BEGIN
++  DELETE FROM event_cloud_grant_permits WHERE id=NEW.id;
++END;
++
++DROP TRIGGER event_cloud_close_admissions;
++
++CREATE TRIGGER event_cloud_close_admissions
++AFTER UPDATE OF state ON event_cloud_events
++WHEN NEW.state IN ('paused','ended') AND OLD.state <> NEW.state
++BEGIN
++  UPDATE event_cloud_sessions
++  SET state=CASE WHEN state='pending' THEN 'closed' ELSE 'revoking' END,
++      due_at=NEW.changed_at,claim=NULL,claim_until=NULL
++  WHERE event=NEW.id AND device=NEW.device
++    AND (state='pending'
++      OR (state='granting' AND (NEW.state='ended' OR last_result IS NULL))
++      OR (NEW.state='ended' AND state='active'));
++END;
+diff --git a/event-preview/nuvem/worker.mjs b/event-preview/nuvem/worker.mjs
+--- a/event-preview/nuvem/worker.mjs
++++ b/event-preview/nuvem/worker.mjs
+@@ -1,7 +1,7 @@
+-import {acknowledgeEventJob,claimEventJob,recoverEventJob} from './fila.mjs'
++import {acknowledgeEventJob,claimEventJob,permitEventGrant,recoverEventJob,reconcileEventOrphan} from './fila.mjs'
+ 
+ const encoder=new TextEncoder()
+-const routes=new Set(['/device/events/claim','/device/events/ack','/device/events/recover'])
++const routes=new Set(['/device/events/claim','/device/events/ack','/device/events/recover','/device/events/permit'])
+ const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
+ 
+ async function authorized(request,key){
+@@ -36,26 +36,36 @@
+   finally{reader.releaseLock()}
+ }
+ 
+-async function readRecovery(request){
++export async function readRecovery(request,permit=false,timeoutMs=1000){
+   if(request.headers.get('content-type')?.split(';')[0]!=='application/json')return null
+   const reader=request.body?.getReader()
+   if(!reader)return null
+   const decoder=new TextDecoder()
+   let bytes=0,text=''
++  let timer
++  const timeout=new Promise(resolve=>{timer=setTimeout(()=>resolve(null),timeoutMs)})
+   try{
+     for(;;){
+-      const {done,value}=await reader.read()
++      const chunk=await Promise.race([reader.read(),timeout])
++      if(!chunk){void reader.cancel().catch(()=>{});return null}
++      const {done,value}=chunk
+       if(done)break
+       bytes+=value.length
+-      if(bytes>512){await reader.cancel();return null}
++      if(bytes>512){void reader.cancel().catch(()=>{});return null}
+       text+=decoder.decode(value,{stream:true})
+     }
+     const data=JSON.parse(text+decoder.decode())
+     const validId=value=>typeof value==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(value)
+-    if(!data||typeof data!=='object'||!validId(data.id)||!validId(data.claim))return null
+-    return {id:data.id,claim:data.claim}
++    if(!permit&&data?.orphan===true){
++      const {id,mac,ip,expires_at}=data
++      if(!validId(id)||typeof mac!=='string'||!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(mac)||
++        typeof ip!=='string'||!/^10\.88\.80\.[2-9]\d$/.test(ip)||!Number.isSafeInteger(expires_at))return null
++      return {orphan:true,id,mac,ip,expires_at}
++    }
++    if(!data||typeof data!=='object'||!validId(data.id)||!validId(data.claim)||(permit&&!validId(data.nonce)))return null
++    return permit?{id:data.id,claim:data.claim,nonce:data.nonce}:{id:data.id,claim:data.claim}
+   }catch{return null}
+-  finally{reader.releaseLock()}
++  finally{clearTimeout(timer);reader.releaseLock()}
+ }
+ 
+ export function eventDeviceApi(clock=()=>Math.floor(Date.now()/1000)){
+@@ -72,18 +82,26 @@
+ 
+ // Internal handler, invoked only by the authenticated legacy API or private edge binding.
+ export async function processEventJob(request,env,now){
+-    const path=new URL(request.url).pathname
++    const url=new URL(request.url)
++    const path=url.pathname
+     if(!routes.has(path)||request.method!=='POST')return json({error:'not_found'},404)
+     try{
+-      if(path==='/device/events/claim')return json({job:await claimEventJob(env.EVENT_DB,env.EVENT_DEVICE_ID,now)})
++      if(path==='/device/events/claim')return json({job:await claimEventJob(env.EVENT_DB,env.EVENT_DEVICE_ID,now,url.searchParams.get('maintenance')==='1',url.searchParams.get('replay')==='1')})
++      if(path==='/device/events/permit'){
++        const data=await readRecovery(request,true)
++        if(!data)return json({error:'invalid_permit'},400)
++        const permit=await permitEventGrant(env.EVENT_DB,env.EVENT_DEVICE_ID,data,now)
++        return permit?json({permit}):json({error:'stale_claim'},409)
++      }
+       if(path==='/device/events/recover'){
+         const data=await readRecovery(request)
+         if(!data)return json({error:'invalid_recovery'},400)
++        if(data.orphan)return json({session:await reconcileEventOrphan(env.EVENT_DB,env.EVENT_DEVICE_ID,data,now)})
+         return json({job:await recoverEventJob(env.EVENT_DB,env.EVENT_DEVICE_ID,data,now)})
+       }
+       const data=await readAck(request)
+       if(!data)return json({error:'invalid_ack'},400)
+-      const session=await acknowledgeEventJob(env.EVENT_DB,env.EVENT_DEVICE_ID,data,now)
++      const session=await acknowledgeEventJob(env.EVENT_DB,env.EVENT_DEVICE_ID,data,now,url.searchParams.get('strict')==='1')
+       return session?json({session}):json({error:'stale_claim'},409)
+     }catch{return json({error:'unavailable'},503)}
+ }
+diff --git a/routeros/README.md b/routeros/README.md
+--- a/routeros/README.md
++++ b/routeros/README.md
+@@ -63,6 +63,16 @@
+ 
+ ## Candidato HML: recuperação de eventos após reinício (22/12/2026)
+ 
++### Revisão estrutural posterior
++
++O pacote local agora tem duas funções agendadas de Evento no mesmo proprietário RouterOS. `flashwifi-event-guard.rsc` é a guarda offline e `executor-bancada.rsc` ou o RSC gerado por `buildEdgeHml()` é o executor de rede. Instale apenas uma variante de executor na futura bancada autorizada. A guarda deve registrar seu heartbeat antes de qualquer concessão, inclusive após reinício. O candidato exige perfil `fw80-evento-final`, Hotspot `hotspot-bancada`, NTP sincronizado e ausência de cookie ou login automático nesse Hotspot. Drene contas do executor anterior antes da troca.
++
++A autoridade D1 permite redescobrir a reserva inicial, prioriza cortes e emite uma permissão breve com nonce antes do login nativo. Conta criada em Evento começa desativada. O executor integrado espera um placeholder adicional `__FLASH_EVENT_RECOVERY_TOKEN__` correspondente à capacidade `FLASH_EVENT_RECOVERY_TOKEN` no Worker HML. A modalidade standalone já usa o token exclusivo `EVENT_DEVICE_KEY`. Nenhum valor ou configuração foi aplicado nesta revisão.
++
++O candidato entra em manutenção revogatória com 512 registros de diário/quarentena, guarda ausente ou anomalias no diário. Capacidade é um critério conservador de entrada e deve ser medido em bancada. Nenhum tombstone é expurgado. A migração local `event-preview/nuvem/recuperacao-routeros-002.sql` é necessária em bases de Evento existentes antes de ativar a versão correspondente do Worker. O plano final e o relatório estrutural descrevem requisitos, critérios e limites do pacote.
++
++### Descrição da entrega anterior
++
+ - Fonte standalone: `event-preview/nuvem/executor-bancada.rsc`. O builder `routeros/edge-eventos-hml.mjs` reutiliza o provisionamento, a consulta e o ACK compartilhados, com transporte coordenado HML. O caminho isolado permanece `/device/events/recover`; o edge usa `POST /device/recover?source=event`, restrito à origem HML, autenticação e admissão em modo Evento (nunca Pago/drenagem).
+ - Diário sem credenciais: entradas estáticas em address-list com namespace `fw80-journal-<id>`, uma lista por operação para evitar colisões de IP reutilizado com tombstones antigos. Não conectar esse namespace a regras de firewall. Comentário JSON posicional versionado (máximo 255 caracteres): versão, ID, evento, MAC, IP, prazo absoluto, claim, fase. Fases prepared, applied, confirmed, revoking, revoked. A fase confirmed evita ACK repetido em toda execução. Não há expurgo automático.
+ - O código relê e compara o diário após cada transição. Antes de qualquer criação/relogin, confirma identidade, DHCP/host e prazo. Senha recuperada somente da conta Hotspot existente com leitura efetiva `/ip/hotspot/user/get ... password`; ausência, máscara ou erro de acesso abortam sem expor conteúdo. Script e scheduler precisam de política sensitive além das permissões já existentes. Validar essa leitura em bancada sem imprimir a senha. Se já houver sessão física válida, não faz login nem reset.
+diff --git a/routeros/edge-eventos-hml.mjs b/routeros/edge-eventos-hml.mjs
+--- a/routeros/edge-eventos-hml.mjs
++++ b/routeros/edge-eventos-hml.mjs
+@@ -27,7 +27,7 @@
+   const paidQueue=section(paid,':local cloudReply ',':local queueData ')
+   const queueFetch=section(paidQueue,'[/tool/fetch', ';')
+   paid=once(paid,paidQueue,':local cloudReply [$claimNext $cloudUrl $authHeader false];\n')
+-  const eventFetch=once(queueFetch,'"/device/queue"','"/device/queue?source=event"')
++  const eventFetch=once(queueFetch,'"/device/queue"','"/device/queue?source=event" . $queueOption')
+     .replace('http-header-field=$authHeader','http-method=post http-data="{}" http-header-field=($authHeader . ",Content-Type:application/json")')
+   if(!eventFetch.includes('http-method=post'))throw Error('Contrato de consulta mudou')
+   const paidAck=section(paid,':local ackResult ',':local ackData ')
+@@ -35,7 +35,7 @@
+   const helper=[
+     ':local claimNext do={',
+     '  :local cloudUrl $1; :local authHeader $2;',
+-    '  :if ($3 = true) do={ :return '+eventFetch+'; };',
++    '  :if ($3 != false) do={ :local queueOption $3; :return '+eventFetch+'; };',
+     '  :return '+queueFetch+';',
+     '};',
+     ':local sendAck do={',
+@@ -47,7 +47,7 @@
+     '  :local account $1; :local saleMac $2; :local hotspotPassword $3; :local hotspotServer $4;',
+     '  :local userProfile $5; :local saleSeconds $6; :local tag $7;',
+     '  :if ($hotspotServer = "hotspot-bancada") do={',
+-    '    '+provision+' address=$8;',
++    '    '+provision+' address=$8 disabled=yes;',
+     '  } else={',
+     '    '+provision+';',
+     '  };',
+@@ -57,16 +57,20 @@
+   // Preserve binding, DHCP proof, guest login, expiry and selective cut. No old transport.
+   let guest=section(old,':local hotspotName',':local singleFlow')+
+     ':local singleFlow true;\n'+section(old,':local now',':local headers ("Authorization: Bearer "')+
+-    ':local headers ($authHeader . ",Content-Type:application/json");\n'+section(old,':local prepareSingle')
++    ':local headers ($authHeader . ",Content-Type:application/json");\n'+
++    ':local authorityHeaders "Authorization: Bearer __FLASH_EVENT_RECOVERY_TOKEN__,Content-Type: application/json";\n'+
++    section(old,':local requestRecovery do={')
+   for(const [operation,route] of Object.entries({
+-    claim:'queue',ack:'ack',recover:'recover','single/claim':'queue?binding=claim',
++    claim:'queue',ack:'ack',recover:'recover',permit:'permit','single/claim':'queue?binding=claim',
+     'single/prepared':'ack?binding=prepared','single/observed':'ack?binding=observed'
+   })){
+     const [path,query]=route.split('?')
+     guest=once(guest,'"/device/events/'+operation+'"','"/device/'+path+'?source=event'+(query?'&'+query:'')+'"')
+   }
+   const oldQueue=section(guest,':local reply [/tool/fetch',':local payload ')
+-  guest=once(guest,oldQueue,':local reply [$claimNext $cloud $authHeader true];\n')
++  guest=once(guest,oldQueue,':local reply [$claimNext $cloud $authHeader $queueQuery];\n')
++  guest=once(guest,'"?replay=1"','"&replay=1"')
++  guest=once(guest,'"?maintenance=1"','"&maintenance=1"')
+   // Keep the existing shared ACK transport for Events; native standalone uses its own fetch.
+   const ackFetchLine=section(guest,':local resultAck [/tool/fetch',';\n')
+   guest=once(guest,ackFetchLine,':local resultAck [$sendAck $cloud $headers $ackData "/device/ack?source=event"]')
+@@ -74,7 +78,7 @@
+   guest=once(guest,':local headers $4;',':local headers $4; :local sendAck $5;')
+   guest=guest.replaceAll(/(\$sendEventAck [^\]\n]+) \$cloud \$headers\]/g,'$1 $$cloud $$authHeader $$sendAck]')
+   // Replace standalone provisioning with the shared original Paid helper.
+-  guest=once(guest,section(guest,':local provision do={',':local applyGrant do={'),'')
++  guest=once(guest,section(guest,':local provision do={',':local permitGrant do={'),'')
+   // The authenticated GET is also the mode probe. Never cache a previous mode.
+   paid=once(paid,':global flashWifiEdgeLastLog;',[
+     ':local selected ($queueData->"mode");',
+@@ -89,7 +93,7 @@
+     ':local paidCycle do={ :local cloudUrl $1; :local authHeader $2; :local provision $3; :local sendAck $4; :local claimNext $5;',
+     paid,'};',
+     ':local guestCycle do={ :local cloud $1; :local authHeader $2; :local provision $3; :local sendAck $4; :local claimNext $5;',
+-    ':if ([/system/script/job/print count-only where script="flashwifi-eventos"] > 0) do={ :return 0; };',
++    ':if (([:jobname] != "flashwifi-edge") or ([/system/script/job/print count-only where script="flashwifi-eventos"] > 0)) do={ :return 0; };',
+     guest,'};',
+     ':local nextMode "none";',
+     ':do { :set nextMode [$paidCycle $cloudUrl $authHeader $provision $sendAck $claimNext]; } on-error={ :log warning "FlashWiFi edge pago indisponivel"; };',
+diff --git a/routeros/flashwifi-edge.test.mjs b/routeros/flashwifi-edge.test.mjs
+--- a/routeros/flashwifi-edge.test.mjs
++++ b/routeros/flashwifi-edge.test.mjs
+@@ -78,7 +78,7 @@
+   const urls=s.match(/https?:\/\/[^"]+/g)
+   assert.ok(urls.length===1 && urls[0]==='https://flashwifi-api-homologacao.alberborges78.workers.dev')
+   const fetches=s.split('\n').filter(line=>line.includes('/tool/fetch'))
+-  assert.equal(fetches.length,7)
++  assert.equal(fetches.length,8)
+   assert.ok(fetches.every(line=>line.includes('check-certificate=yes') &&
+     line.includes('http-max-redirect-count=0') && /url=\(\$cloud(?:Url)? \. /.test(line)))
+   assert.ok(!/\/system\/scheduler|\/device\/events\/|__EVENT_/.test(s))
+@@ -196,8 +196,9 @@
+   assert.ok(guest.includes(':local sendObservations ($eventMode = "event");'))
+   assert.ok(guest.indexOf('$cutJournal $record')<gate && gate>0)
+   assert.ok(gate<guest.indexOf(':local reply [$claimNext'))
+-  assert.ok(guest.indexOf(':if (($eventMode = "event") and ($totalRows > 0))')<guest.indexOf('/device/recover?source=event'))
+-  assert.ok(guest.indexOf(':if ($eventMode != "event") do={ :return 0; };')<guest.indexOf('binding=claim'))
++  assert.ok(guest.indexOf(':if (($eventMode = "event") and ($totalRows > 0) and ($maintenance = false))')<guest.indexOf(':local payload [$requestRecovery'))
++  assert.match(guest,/:local requestRecovery do=\{[\s\S]*\/device\/recover\?source=event/)
++  assert.ok(guest.indexOf(':if (($eventMode != "event") or ($maintenance = true)) do={ :return 0; };')<guest.indexOf('binding=claim'))
+ })
+ 
+ test('diário precede criação, login e ACK; sessão existente não reinicia contadores',()=>{
+@@ -212,7 +213,7 @@
+     assert.ok(grant.indexOf('$journalPut $job "prepared"')<grant.indexOf('$provision $guestUser'))
+     assert.ok(grant.indexOf('reset-counters')<grant.indexOf('active/login'))
+     assert.ok(grant.indexOf('active/login')<grant.lastIndexOf('$journalPut $job "applied"'))
+-    assert.match(grant,/limit-uptime=\(\(\$expiresAt - \$checkTime\)/)
++    assert.match(grant,/limit-uptime=\(\(\$expiresAt - \$checkTime - 3\)/)
+     assert.match(s,/ACK do evento incerto; conta e sessao preservadas/)
+     const cut=s.slice(s.indexOf(':local cutJournal do={'),s.indexOf(':local sendEventAck do={'))
+     assert.ok(cut.indexOf('$journalPut $j "revoking"')<cut.indexOf('/ip/hotspot/user/disable'))
+@@ -249,7 +250,7 @@
+     assert.match(recovery,/:do \{\s+:local record \[\$journalRead \$row\]/)
+     assert.match(recovery,/\$validateJob \$candidate;[\s\S]*\$sameIdentity \$candidate \$record[\s\S]*:set job \$candidate;/)
+     assert.match(recovery,/on-error=\{\s+:set job false;/)
+-    assert.match(recovery,/:if \(\[:typeof \$job\] != "array"\) do=\{\s*$/)
++    assert.match(recovery,/:if \(\[:typeof \$job\] != "array"\) do=\{\s*:local queueQuery/)
+   }
+ })
+ 
+@@ -280,6 +281,31 @@
+     const grant=script.slice(script.indexOf(':local applyGrant do={'),script.indexOf(':local prepareSingle do={'))
+     const afterCounters=grant.slice(grant.indexOf('/ip/hotspot/user/reset-counters'))
+     assert.match(afterCounters,/:set checkTime .*\n\s*:if .*claim_until[\s\S]*limit-uptime/)
+-    assert.match(afterCounters,/limit-uptime=.*\n\s*:if .*\$present \$job false.*\n\s*:set checkTime .*\n\s*:if .*claim_until.*\n\s*\/ip\/hotspot\/active\/login/)
+-  }
+-})
++    assert.match(afterCounters,/limit-uptime=.*\n\s*:if .*\$present \$job false.*\n\s*:set checkTime .*\n\s*:if .*claim_until.*permitUntil[\s\S]*\/ip\/hotspot\/user\/enable .*\n\s*:do \{\s*\/ip\/hotspot\/active\/login/)
++  }
++})
++
++test('guarda local de boot e expiração opera sem Worker e só usa contas do evento',()=>{
++  const guard=readFileSync(new URL('./flashwifi-event-guard.rsc',import.meta.url),'utf8')
++  assert.doesNotMatch(guard,/\/tool\/fetch|Authorization|hotspot-flash|\/system\/script\/run/)
++  assert.match(guard,/\[:jobname\] != "flashwifi-event-guard"/)
++  assert.match(guard,/:local boot \(\[:typeof \$flashWifiEventGuardTick\] != "num"\)/)
++  assert.match(guard,/ntp\/client\/get status\] = "synchronized"/)
++  assert.match(guard,/server="hotspot-bancada" and name~"\^event80-" and comment~"\^flash-event:event80-"/)
++  assert.match(guard,/\$boot = false.*\$clockReady = true.*\$deadline > \(\$now \+ 3\)/)
++  assert.match(guard,/\$phase != "confirmed"[\s\S]*\$until > \$now/)
++  assert.match(guard,/\/ip\/hotspot\/user\/disable[\s\S]*\/ip\/hotspot\/active\/remove/)
++})
++
++test('edge mantém fila revogatória sob guarda inativa, corrupção ou capacidade esgotada',()=>{
++  const native=readFileSync(new URL('../event-preview/nuvem/executor-bancada.rsc',import.meta.url),'utf8')
++  for(const script of [native,buildEdgeHml()]){
++    assert.match(script,/\$journalHealthy = false.*\[\$guardReady\] = false/)
++    assert.match(script,/count-only where list~"\^fw80-\(journal\|deny\)-"\] >= 512/)
++    assert.match(script,/and comment!~.*revoked/)
++    assert.match(script,/maintenance = true\) do=\{ :set queueQuery "[?&]maintenance=1"/)
++    assert.match(script,/\$cutJournal \$job .* \$sameIdentity true;/)
++    assert.match(script,/fw80-deny-[\s\S]*Quarentena do diario nao confirmada/)
++    assert.doesNotMatch(script,/address-list\/remove[^\n]*fw80-(journal|deny)-/)
++  }
++})
+diff --git a/routeros/flashwifi-event-guard.rsc b/routeros/flashwifi-event-guard.rsc
+new file mode 100644
+--- /dev/null
++++ b/routeros/flashwifi-event-guard.rsc
+@@ -0,0 +1,46 @@
++# Run as the separate flashwifi-event-guard script under the same owner as the event executor.
++# No network operations. The scheduler and Hotspot profile are configured only in authorized HML.
++:if (([:jobname] != "flashwifi-event-guard") or ([/system/script/job/print count-only where script="flashwifi-event-guard"] > 1)) do={ :return 0 };
++:global flashWifiEventGuardTick;
++:global flashWifiEventGuardHealthy;
++:global flashWifiEventPending;
++:local boot ([:typeof $flashWifiEventGuardTick] != "num");
++:local now ([:tonsec [:timestamp]] / 1000000000);
++:local clockReady false;
++:do { :set clockReady (([/system/ntp/client/get status] = "synchronized") and ($now >= 1700000000)); } on-error={ :set clockReady false; };
++:local healthy true;
++:foreach userId in=[/ip/hotspot/user/find where server="hotspot-bancada" and name~"^event80-" and comment~"^flash-event:event80-"] do={
++    :do {
++        :local username [/ip/hotspot/user/get $userId name];
++        :local marker [/ip/hotspot/user/get $userId comment];
++        :local profile [/ip/hotspot/user/get $userId profile];
++        :local mac [:tostr [/ip/hotspot/user/get $userId mac-address]];
++        :local ip [:tostr [/ip/hotspot/user/get $userId address]];
++        :local deadline [:tonum [:pick $marker ([:len $username] + 13) [:len $marker]]];
++        :if ((($username ~ "^event80-[A-Za-z0-9_-]{1,48}\$") = false) or (($profile != "fw80-evento-final") and ($profile != "default")) or (($mac ~ "^([0-9A-F]{2}:){5}[0-9A-F]{2}\$") = false) or ($mac = "00:00:00:00:00:00") or (($ip ~ "^10[.]88[.]80[.][2-9][0-9]\$") = false) or ([:typeof $deadline] != "num") or ($marker != ("flash-event:" . $username . ":" . $deadline))) do={ :error "Conta fora da guarda"; };
++        :local journalName ("fw80-journal-" . [:pick $username 8 [:len $username]]);
++        :local rows [/ip/firewall/address-list/find where list=$journalName];
++        :local trusted false;
++        :local denied [/ip/firewall/address-list/find where list=("fw80-deny-" . [:pick $username 8 [:len $username]])];
++        :if (([:len $rows] = 1) and ([:len $denied] = 0) and ($boot = false) and ($clockReady = true) and ($deadline > ($now + 3))) do={
++            :do {
++                :local row [:pick $rows 0];
++                :local rec [:deserialize from=json value=[/ip/firewall/address-list/get $row comment] options=json.no-string-conversion];
++                :local phase ($rec->7);
++                :set trusted (([:typeof $rec] = "array") and ([:len $rec] = 8) and (($rec->0) = 1) and (("event80-" . ($rec->1)) = $username) and (($rec->3) = $mac) and (($rec->4) = $ip) and (($rec->5) = $deadline) and ([:tostr [/ip/firewall/address-list/get $row address]] = $ip) and ([/ip/firewall/address-list/get $row disabled] = false) and ([/ip/firewall/address-list/get $row dynamic] = false) and (($phase = "prepared") or ($phase = "applied") or ($phase = "confirmed")));
++                :if ($phase != "confirmed") do={
++                    :local until ($flashWifiEventPending->$username);
++                    :set trusted (($trusted = true) and ([:typeof $until] = "num") and ($until > $now));
++                };
++            } on-error={ :set trusted false; };
++        };
++        :if ($trusted = false) do={
++            /ip/hotspot/user/disable $userId;
++            :foreach row in=[/ip/hotspot/active/find where server="hotspot-bancada" and user=$username and mac-address=[:tomac $mac] and address=[:toip $ip]] do={ /ip/hotspot/active/remove $row; };
++            :if ([:len [/ip/hotspot/active/find where server="hotspot-bancada" and user=$username]] != 0) do={ :error "Sessao em revisao"; };
++        };
++    } on-error={ :set healthy false; :log warning "FlashWiFi HML: guarda local em revisao"; };
++};
++# A failed account must not cause every healthy account to be quarantined on the next tick.
++:set flashWifiEventGuardHealthy $healthy;
++:set flashWifiEventGuardTick [:tonsec [/system/resource/get uptime]];
+diff --git a/routeros/latencia-eventos.sim.mjs b/routeros/latencia-eventos.sim.mjs
+--- a/routeros/latencia-eventos.sim.mjs
++++ b/routeros/latencia-eventos.sim.mjs
+@@ -10,10 +10,10 @@
+ export function trialSource(){
+   const src=buildEdgeHml()
+   const fetches=src.split('\n').filter(line=>line.includes('/tool/fetch'))
+-  if(fetches.length!==7)throw Error('Revisar operações de rede')
++  if(fetches.length!==8)throw Error('Revisar operações de rede')
+   let out=src
+   for(const line of fetches){
+-    if(line.includes('"/device/queue"'))continue
++    if(line.includes('"/device/queue"')||line.includes('"/device/permit?source=event"'))continue
+     const capped=once(line,line.includes('idle-timeout=5s')?'idle-timeout=5s':'duration=3s','duration=1s')
+     if(line.includes('$ackPath')){
+       // Return before the unchanged commercial transport only for an event ACK.
+@@ -41,10 +41,11 @@
+   const ack=calls.some(l=>l.includes('$ackPath ='))?'$ackPath =':'$ackPath)'
+   return {queue:limit('queue?source=event"'),stream:limit('queue?source=event"',true),
+     ack:limit(ack),binding:limit('binding=claim'),prepared:limit('binding=prepared'),
+-    observed:limit('binding=observed'),maxObserved:src.includes(':set sendObservations false;\n                /tool/fetch')?1:Infinity}
++    observed:limit('binding=observed'),permit:limit('/device/permit?source=event'),
++    maxObserved:src.includes(':set sendObservations false;\n                /tool/fetch')?1:Infinity}
+ }
+ 
+-export function cycle(p,{paid=100,queue=100,stream=false,acks=null,observations=[],binding=100,prepare=0}={}){
++export function cycle(p,{paid=100,queue=100,stream=false,acks=null,observations=[],binding=100,prepare=0,permit=0}={}){
+   let ms=paid, sent=0
+   for(const wait of observations.slice(0,p.maxObserved)){
+     ms+=Math.min(wait,p.observed)
+@@ -59,6 +60,8 @@
+     if(binding<p.binding)ms+=Math.min(prepare,p.prepared)
+     return {ms,sent,state:'no-session-job'}
+   }
++  ms+=Math.min(permit,p.permit)
++  if(permit>=p.permit)return {ms,sent,state:'permit-uncertain'}
+   ms+=50 // single local application, before any retry
+   for(const wait of acks.slice(0,2)){
+     ms+=Math.min(wait,p.ack)
+diff --git a/worker.js b/worker.js
+--- a/worker.js
++++ b/worker.js
+@@ -5,6 +5,7 @@
+ import { admitted, currentMode, modeAdmin, usesModeControl } from "./modalidade-hml.mjs";
+ import { guestVerifyEnabled, reconcileGuestVerifications, verifyWithRecovery } from "./recuperacao-pago.mjs";
+ import { costsAdmin } from "./starlink-costs.mjs";
++import { readRecovery } from "./event-preview/nuvem/worker.mjs";
+ const DEVICE_ID = "FLASH-WIFI";
+ const PAID_HOMOLOGATION_ORIGIN = "https://flashwifi-api-homologacao.alberborges78.workers.dev";
+ const CLAIM_TIMEOUT_MINUTES = 2;
+@@ -1356,19 +1357,30 @@
+       }
+     }
+ 
+-    const deviceRoutes = ["/device/ping", "/device/queue", "/device/ack", "/device/recover", "/device/telemetry", "/device/manual-queue", "/device/manual-ack"];
++    const deviceRoutes = ["/device/ping", "/device/queue", "/device/ack", "/device/telemetry", "/device/manual-queue", "/device/manual-ack"];
+     if (deviceRoutes.includes(path) && !authorized(request, env)) return unauthorized();
+ 
+     // Recovery is HML-only, authenticated, and admitted only in Event mode.
+-    if (path === "/device/recover") {
++    if (path === "/device/recover" || path === "/device/permit") {
++      const key = env.FLASH_EVENT_RECOVERY_TOKEN;
++      const supplied = request.headers.get("Authorization") || "";
++      if (typeof key !== "string" || !/^[A-Za-z0-9_-]{32,128}$/.test(key) ||
++          !constantTimeEqual(supplied, `Bearer ${key}`) || authorized(request, env)) return unauthorized();
+       if (url.origin !== PAID_HOMOLOGATION_ORIGIN || !env.EVENTS_EDGE ||
+           url.searchParams.get("source") !== "event" || url.searchParams.has("binding")) return json({ error: "not_found" }, 404);
+       if (request.method !== "POST") return json({ error: "method" }, 405);
++      const permit = path === "/device/permit";
++      const data = await readRecovery(request, permit);
++      if (!data) return json({ error: "invalid_event_request" }, 400);
+       try {
+-        return await admitted(env, "event", () => env.EVENTS_EDGE.fetch(new Request("https://edge.invalid/device/events/recover", {
+-          method: "POST", headers: { "Content-Type": request.headers.get("Content-Type") || "" },
+-          body: request.body, duplex: "half", redirect: "manual"
+-        })), () => json({ error: "event_inactive" }, 409));
++        const forward = () => env.EVENTS_EDGE.fetch(new Request("https://edge.invalid/device/events/" + (permit ? "permit" : "recover"), {
++          method: "POST", headers: { "Content-Type": "application/json" },
++          body: JSON.stringify(data), redirect: "manual"
++        }));
++        return await admitted(env, "event", forward, async () => {
++          if (data.orphan && (await currentMode(env)).mode === "drain-event") return forward();
++          return json({ error: "event_inactive" }, 409);
++        });
+       } catch {
+         return json({ error: "event_unavailable" }, 503);
+       }
+@@ -1384,7 +1396,11 @@
+       if (binding !== null && !(queue ? binding === "claim" : ["prepared", "observed"].includes(binding))) {
+         return json({ error: "invalid_binding" }, 400);
+       }
+-      const operation = binding === null ? (queue ? "claim" : "ack") : "single/" + binding;
++      const maintenance = queue && binding === null && url.searchParams.get("maintenance") === "1";
++      const replay = queue && binding === null && url.searchParams.get("replay") === "1";
++      const strict = typeof env.FLASH_EVENT_RECOVERY_TOKEN === "string" && env.FLASH_EVENT_RECOVERY_TOKEN.length > 0;
++      const claimOperation = maintenance || (strict && !replay) ? "maintenance" : replay ? "claim?replay=1" : "claim";
++      const operation = binding === null ? (queue ? claimOperation : strict ? "ack?strict=1" : "ack") : "single/" + binding;
+       try {
+         // Private service binding. Never relay the device credential or caller-supplied host.
+         const forward = (op) => env.EVENTS_EDGE.fetch(new Request("https://edge.invalid/device/events/" + op, {
+diff --git a/worker.test.mjs b/worker.test.mjs
+--- a/worker.test.mjs
++++ b/worker.test.mjs
+@@ -16,7 +16,8 @@
+   .replace('"./recuperacao-pago.mjs"', JSON.stringify(new URL('./recuperacao-pago.mjs', import.meta.url).href))
+   .replace('"./dashboard.mjs"', JSON.stringify(new URL('./dashboard.mjs', import.meta.url).href))
+   .replace('"./manual-access.mjs"', JSON.stringify(new URL('./manual-access.mjs', import.meta.url).href))
+-  .replace('"./starlink-costs.mjs"', JSON.stringify(new URL('./starlink-costs.mjs', import.meta.url).href));
++  .replace('"./starlink-costs.mjs"', JSON.stringify(new URL('./starlink-costs.mjs', import.meta.url).href))
++  .replace('"./event-preview/nuvem/worker.mjs"', JSON.stringify(new URL('./event-preview/nuvem/worker.mjs', import.meta.url).href));
+ const workerModule = 'data:text/javascript;base64,' + Buffer.from(source).toString('base64');
+ const { default: worker } = await import(workerModule);
+ const hmlSource = readFileSync(new URL('./worker-hml.mjs', import.meta.url), 'utf8')
+@@ -1341,8 +1342,14 @@
+   const h = setupMode(f);
+   const body = {id:'fixture',claim:'fixture-claim'};
+   const path = 'recover?source=event';
++  const credential = 'recovery-fixture-separate-from-device-token';
++  f.env.FLASH_EVENT_RECOVERY_TOKEN = credential;
++  const recover = (route=path, payload=body, token=credential, method='POST', origin=hmlOrigin) => worker.fetch(new Request(origin+'/device/'+route,{
++    method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
++    body:method==='POST'?JSON.stringify(payload):undefined
++  }),f.env);
+   let requests = 0;
+-  assert.equal((await h.device(path, body)).status,409);
++  assert.equal((await recover()).status,409);
+   assert.equal((await h.mode('event',0)).status,200);
+   assert.equal((await h.mode('event',1)).status,200);
+   f.env.EVENTS_EDGE.fetch = async request => {
+@@ -1352,16 +1359,58 @@
+     assert.deepEqual(await request.json(),body);
+     return Response.json({job:null});
+   };
+-  assert.equal((await h.device(path,body)).status,200);
+-  assert.equal((await h.device(path)).status,405);
+-  assert.equal((await h.device('recover',body)).status,404);
++  assert.equal((await recover()).status,200);
++  assert.equal((await recover(path,body,credential,'GET')).status,405);
++  assert.equal((await recover('recover')).status,404);
+   assert.equal((await worker.fetch(new Request(hmlOrigin+'/device/'+path,{method:'POST',body:'{}'}),f.env)).status,401);
+-  assert.equal((await worker.fetch(new Request('https://example.invalid/device/'+path,{
+-    method:'POST',headers:{Authorization:'Bearer '+f.env.FLASH_DEVICE_TOKEN},body:'{}'
+-  }),f.env)).status,404);
++  assert.equal((await recover(path,body,credential,'POST','https://example.invalid')).status,404);
++  assert.equal((await recover(path,body,f.env.FLASH_DEVICE_TOKEN)).status,401);
++  f.env.FLASH_DEVICE_TOKEN_PREVIOUS = credential;
++  assert.equal((await recover()).status,401);
++  delete f.env.FLASH_DEVICE_TOKEN_PREVIOUS;
+   f.db.exec("UPDATE flash_mode SET mode='drain-event'");
+-  assert.equal((await h.device(path,body)).status,409);
++  assert.equal((await recover()).status,409);
+   assert.equal(requests,1);
++});
++
++test('HML valida recuperação antes de ocupar o coordenador e reserva somente pedidos válidos', async t => {
++  const f = fixture();
++  t.after(() => f.db.close());
++  setupMode(f);
++  f.db.exec("UPDATE flash_mode SET mode='event'");
++  const key='fixture-hml-recovery-independent-token';
++  f.env.FLASH_EVENT_RECOVERY_TOKEN=key;
++  const busy=()=>f.db.prepare('SELECT busy FROM flash_mode WHERE id=1').get().busy;
++  const data={id:'fixture',claim:'claim-fixture',nonce:'nonce-fixture'};
++  let bindingCalls=0;
++  f.env.EVENTS_EDGE.fetch=async request=>{
++    ++bindingCalls;
++    assert.equal(busy(),1);
++    assert.deepEqual(await request.json(),data);
++    assert.equal(new URL(request.url).pathname,'/device/events/permit');
++    return Response.json({permit:null});
++  };
++  const send=body=>worker.fetch(new Request(hmlOrigin+'/device/permit?source=event',{
++    method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body,duplex:'half'
++  }),f.env);
++  assert.equal((await send(JSON.stringify(data).padEnd(513))).status,400);
++  const payload=new TextEncoder().encode(JSON.stringify(data));
++  const body=new ReadableStream({start(controller){
++    setTimeout(()=>{assert.equal(busy(),0);controller.enqueue(payload);controller.close();},10);
++  }});
++  assert.equal((await send(body)).status,200);
++  assert.equal(busy(),0);
++  assert.equal(bindingCalls,1);
++  f.env.EVENTS_EDGE.fetch=async request=>{
++    const url=new URL(request.url);
++    return Response.json({path:url.pathname+url.search});
++  };
++  const device=path=>worker.fetch(new Request(hmlOrigin+'/device/'+path,{
++    method:'POST',headers:{Authorization:'Bearer '+f.env.FLASH_DEVICE_TOKEN,'Content-Type':'application/json'},body:'{}'
++  }),f.env).then(response=>response.json());
++  assert.equal((await device('queue?source=event')).path,'/device/events/maintenance');
++  assert.equal((await device('queue?source=event&replay=1')).path,'/device/events/claim?replay=1');
++  assert.equal((await device('ack?source=event')).path,'/device/events/ack?strict=1');
+ });
+ 
+ function setupBBProfile(f) {

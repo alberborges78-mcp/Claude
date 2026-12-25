@@ -1,0 +1,27 @@
+✔ CPF e CNPJ tradicionais (3.7385ms)
+✔ centavos, pacote, acréscimos, desconto percentual e desconto fixo (3.3375ms)
+✔ vencimentos em meses curtos, entrada, resto e saldo exato (6.6712ms)
+✔ parciais, duplicidade, atraso, quitação e cancelamento financeiro separado (66.3493ms)
+✔ extenso, sequência anual e CSV (1.8589ms)
+✔ estados, inclusive o último dia do vencimento em Belém (62.4646ms)
+✔ diferença, correção e proteção de valores (1.1339ms)
+✔ cancelados preservam recebido e não aumentam a dívida (3.5081ms)
+✔ rascunho com adiantamento só entra no contratado e na dívida após agendar (4.2973ms)
+✔ Ausência, leitura corrompida e armazenamento somente leitura sem restauração implícita (8.182ms)
+✔ Valores em centavos, revisão concorrente e rejeição de adulteração (7.8002ms)
+✔ Parcelas antigas e pagamento anteriores permanecem congelados por UUID (9.6915ms)
+✔ Cancelados preservam recebidos sem inflar saldo nem contratado (64.2708ms)
+✔ Origem, painel restrito, projeção e suspensão (533.5835ms)
+✔ reconciliação em centavos, cancelado e adiantamento (66.9146ms)
+✔ todos os saldos entre zero e 100 centavos sem arredondamento (17.472ms)
+✔ meia-noite, fuso, limites e datas (68.0876ms)
+✔ conflitos, início manual, preservação, pausa, retomada e revogação isolada (542.3203ms)
+✔ ativação e encerramento automáticos, duplicação e cancelamento (402.6837ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1389.1415
